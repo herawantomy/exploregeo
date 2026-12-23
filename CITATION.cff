@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Exploregeo: automatic geological maps and cross-sections for mineral exploration"
+authors:
+  - family-names: Herawan
+    given-names: Tomy
+    website: "https://github.com/herawantomy"
+version: 0.2.0
+date-released: 2026-12-23
+license: MIT
+repository-code: "https://github.com/herawantomy/exploregeo"
+keywords: [geology, geological mapping, cross-section, mineral exploration, rule of V's, fault, DXF, Surpac]

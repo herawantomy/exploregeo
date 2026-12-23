@@ -1,0 +1,241 @@
+# Universal rock classification rules (any project, any language of codes).
+# A rock description is matched against these keywords (case-insensitive, whole words or phrases).
+# Matching order: overrides first, then the most specific (longest) keyword wins.
+# Project code tables (e.g. a drillhole database's lithology library) are kept in separate, private files and
+# are applied before these rules.
+
+version: 1
+
+overrides:
+  # anything porphyritic is intrusive; the affinity comes from the rock name in the same description
+  porphyry_is_intrusive:
+    keywords: [porphyry, porphyritic]
+    felsic_names: [rhyolite, dacite, quartz, feldspar, granite, granodiorite, rhyodacite, felsic]
+    default_unit: felsic_intrusive
+    mafic_unit: mafic_intrusive          # e.g. porphyritic andesite, basalt porphyry
+  forms:
+    dyke: [dyke, dike, dykes, dikes]
+    sill: [sill]
+    plug: [plug, stock, boss, pluton, batholith]
+  ignore: [xenolith]
+
+units:
+  cover:
+    - cover
+    - alluvium
+    - alluvial
+    - colluvium
+    - colluvial
+    - eluvium
+    - scree
+    - talus
+    - fan gravel
+    - terrace gravel
+    - aeolian sand
+    - dune sand
+    - sabkha
+    - playa
+    - salt flat
+    - soil
+    - laterite
+    - ferricrete
+    - calcrete
+    - silcrete
+    - bauxite
+    - duricrust
+  mafic_volcanic:
+    - basalt
+    - basaltic andesite
+    - basaltic
+    - metabasalt
+    - mafic volcanic
+    - mafic tuff
+    - picrite
+    - boninite
+    - spilite
+    - pillow lava
+    - hyaloclastite
+    - komatiite
+    - basanite
+    - tephrite
+  intermediate_volcanic:
+    - andesite
+    - andesitic
+    - intermediate volcanic
+    - intermediate tuff
+    - trachyandesite
+    - basaltic trachyandesite
+    - latite
+  felsic_volcanic:
+    - dacite
+    - dacitic
+    - rhyolite
+    - rhyolitic
+    - rhyodacite
+    - rhyodacitic
+    - metadacite
+    - felsic volcanic
+    - felsic tuff
+    - crystal tuff
+    - ignimbrite
+    - trachyte
+    - phonolite
+    - keratophyre
+    - obsidian
+    - pumice
+    - perlite
+  volcanic_unknown:
+    - volcanic
+    - volcanic breccia
+    - agglomerate
+    - lithic tuff
+    - lapilli tuff
+    - tuff
+    - tuffite
+    - scoria
+    - epiclastic
+    - volcanic sandstone
+  sedimentary:
+    - sedimentary
+    - shale
+    - mudstone
+    - mudrock
+    - siltstone
+    - claystone
+    - sandstone
+    - greywacke
+    - arkose
+    - quartz arenite
+    - conglomerate
+    - diamictite
+    - tillite
+    - turbidite
+    - sedimentary breccia
+    - limestone
+    - dolomite
+    - dolostone
+    - chalk
+    - calcarenite
+    - travertine
+    - tufa
+    - chert
+    - gypsum
+    - anhydrite
+    - halite
+    - evaporite
+    - banded iron formation
+    - iron formation
+    - ironstone
+    - phosphorite
+    - coal
+    - lignite
+    - oil shale
+  metamorphic:
+    - metamorphic
+    - schist
+    - schistose
+    - phyllite
+    - slate
+    - gneiss
+    - orthogneiss
+    - paragneiss
+    - amphibolite
+    - marble
+    - granulite
+    - quartzite
+    - hornfels
+    - migmatite
+    - greenschist
+    - greenstone
+    - blueschist
+    - eclogite
+    - calc-silicate
+    - metasediment
+    - metasediments
+    - metasandstone
+    - metaconglomerate
+    - metavolcanic
+    - soapstone
+    - talc
+  ultramafic_intrusive:
+    - ultramafic
+    - serpentinite
+    - peridotite
+    - dunite
+    - pyroxenite
+    - harzburgite
+    - wehrlite
+    - lherzolite
+    - hornblendite
+    - chromitite
+    - kimberlite
+    - listvenite
+  mafic_intrusive:
+    - mafic intrusive
+    - intermediate intrusive
+    - gabbro
+    - gabbroic
+    - gabbronorite
+    - norite
+    - troctolite
+    - anorthosite
+    - diorite
+    - monzodiorite
+    - microdiorite
+    - dolerite
+    - diabase
+    - lamprophyre
+  felsic_intrusive:
+    - felsic intrusive
+    - granite
+    - granitoid
+    - granodiorite
+    - monzogranite
+    - alkali feldspar granite
+    - tonalite
+    - trondhjemite
+    - quartz diorite
+    - quartz monzonite
+    - monzonite
+    - syenite
+    - nepheline syenite
+    - charnockite
+    - granophyre
+    - microgranite
+    - aplite
+    - pegmatite
+  other_intrusive:
+    - carbonatite
+    - lamproite
+    - skarn
+  symbol:
+    - vein
+    - veinlet
+    - veinlets
+    - quartz vein
+    - sulphide
+    - sulfide
+    - massive sulphide
+    - massive sulfide
+    - gossan
+    - pyrite
+    - chalcopyrite
+    - greisen
+    - jasperoid
+    - exhalite
+    - albite
+    - chlorite
+    - epidote
+    - kaolin
+    - potassium feldspar
+    - fault
+    - shear
+    - shear zone
+    - mylonite
+    - cataclasite
+    - fault gouge
+    - pseudotachylite
+    - tectonic breccia
+    - hydrothermal breccia
+    - core loss
+    - not recorded

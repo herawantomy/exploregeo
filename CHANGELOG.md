@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.2.0 - 2026-12-23
+
+First public release.
+
+### Map
+- Automatic lithology map from rock samples, DEM and structures: rule of V's for layered rocks, intrusion rule,
+  fault blocks with offsets solved from the samples, cover along the DEM drainage.
+- Outputs: PNG / PDF layout, georeferenced PDF, GeoTIFF rasters, GeoPackage polygons, run summary.
+
+### Section
+- Draft cross-section from the map and the DEM: topography, units at their apparent dip, cover, faults crossing
+  the line; drafted rock reaches 5 km around the section so large fault throws stay filled; the map CRS is kept.
+
+### Section editor (offline HTML)
+- Layers, bodies, lines, faults, drill holes, topography; curves, nodes, snapping, undo, autosave.
+- Fault engine in the page: shapes are cut along faults and moved point by point (slide on the fault, rigid,
+  or rotate on a curved fault); the ground moves with the block or stays at today's surface.
+- Fill tool and 202 rock patterns in 15 groups with search; legend order (youngest on top).
+- Section position (ends, azimuth, dip, CRS) and caption.
+- Exports: SVG, PNG, 3D DXF, Surpac STR, drill holes to Excel, Send to 3D viewer (documented protocol).
+- Light and dark theme.
+
+### Command line
+- `exploregeo demo | map | section | editor`; synthetic demo area; viewer list from
+  `~/.exploregeo/viewers.json` or `--viewers`.

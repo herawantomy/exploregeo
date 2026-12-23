@@ -1,0 +1,12 @@
+# Table layout of the demo database written by `exploregeo demo` (SQLite).
+# Copy this file and change the SQL to read your own database: every query must be a SELECT (read-only).
+name: Demo SQLite
+grid_to_epsg:
+  LOCAL: 32632
+exclude_site_types: [STOCKPILE, FLOAT]
+projects_sql: SELECT project, COUNT(*) AS n FROM rock_samples GROUP BY project
+rock_sql: >-
+  SELECT site_id, x, y, grid, code, description, site_type
+  FROM rock_samples WHERE project = '{project}'
+orientation_sql: >-
+  SELECT type, dip, dip_direction, x, y FROM orientations WHERE project = '{project}'

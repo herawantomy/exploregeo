@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Exploregeo - cross-section editor</title>
+<style>
+  :root { --bg:#e8ebef; --dot:#cfd4db; --panel:#ffffff; --panel2:#f5f6f8; --line:#dde1e6; --line2:#c9ced6; --ink:#1b2129; --muted:#6b7480;
+          --accent:#1d6fb8; --accentbg:#e3effa; --hover:#eef1f5; --head:#ffffff; --shadow:0 8px 28px rgba(16,24,40,.16); --warn:#b3261e; }
+  [data-theme="dark"] { --bg:#0f1216; --dot:#232932; --panel:#171b21; --panel2:#1e242b; --line:#2a313a; --line2:#39414c; --ink:#e3e7ec; --muted:#97a1ad;
+          --accent:#5aa9ea; --accentbg:#1b3349; --hover:#222932; --head:#12161b; --shadow:0 10px 32px rgba(0,0,0,.5); --warn:#ff8a80; }
+  * { box-sizing:border-box; }
+  /* scrollbars follow the light / dark theme */
+  :root { color-scheme:light; } [data-theme="dark"] { color-scheme:dark; }
+  * { scrollbar-width:thin; scrollbar-color:var(--line) var(--panel2); }
+  ::-webkit-scrollbar { width:10px; height:10px; }
+  ::-webkit-scrollbar-track { background:var(--panel2); }
+  ::-webkit-scrollbar-thumb { background:var(--line); border-radius:5px; border:2px solid var(--panel2); }
+  ::-webkit-scrollbar-thumb:hover { background:var(--muted); }
+  ::-webkit-scrollbar-corner { background:var(--panel2); }
+  body { margin:0; font:13px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, Arial, sans-serif; color:var(--ink); background:var(--bg);
+         display:grid; grid-template-columns:136px 1fr 310px; grid-template-rows:48px 1fr 26px; height:100vh; overflow:hidden; }
+  header { grid-column:1/4; display:flex; align-items:center; gap:4px; padding:0 10px; background:var(--head); color:var(--ink);
+           border-bottom:1px solid var(--line); position:relative; z-index:30; }
+  .brand { display:flex; align-items:center; gap:9px; margin-right:10px; white-space:nowrap; }
+  .brand .logo { width:26px; height:26px; border-radius:7px; background:linear-gradient(135deg, #2f86d4, #1d5fa0); display:grid; place-items:center; }
+  .brand .logo svg { width:18px; height:18px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; }
+  .brand b { font-size:14.5px; font-weight:650; letter-spacing:.01em; }
+  .brand span { color:var(--muted); font-size:12.5px; }
+  #docName { color:var(--muted); font-size:12.5px; margin:0 8px; max-width:340px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #docName:before { content:""; display:inline-block; width:1px; height:16px; background:var(--line2); margin-right:12px; vertical-align:-3px; }
+  header button { display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 10px; border:1px solid transparent; border-radius:7px;
+                  background:none; color:var(--ink); font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; }
+  header button:hover:not(:disabled) { background:var(--hover); }
+  header button:disabled { opacity:.38; cursor:default; }
+  header button.ico { width:32px; padding:0; justify-content:center; }
+  header svg.i { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  header svg.chev { width:14px; height:14px; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  header .sep { width:1px; height:20px; background:var(--line2); margin:0 6px; }
+  header .sp { flex:1; }
+  .seg { display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:8px; padding:1px; }
+  .seg button { height:28px; border-radius:6px; }
+  .menu { position:relative; }
+  .menu.open > button { background:var(--hover); }
+  .menu .dd { display:none; position:absolute; top:calc(100% + 6px); left:0; min-width:270px; background:var(--panel); color:var(--ink);
+              border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); padding:6px; z-index:50; }
+  .menu.open .dd { display:block; }
+  .dd button { display:flex; align-items:center; gap:11px; width:100%; height:auto; padding:7px 10px; border-radius:6px; text-align:left; }
+  .dd button:hover:not(:disabled) { background:var(--accentbg); }
+  .dd .t { display:flex; flex-direction:column; line-height:1.3; }
+  .dd .t small { color:var(--muted); font-size:11.5px; }
+  .dd .kb { margin-left:auto; color:var(--muted); font-size:11.5px; padding-left:12px; }
+  .dd .hd { font-size:10.5px; font-weight:650; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); padding:6px 10px 3px; }
+  .dd hr { border:0; border-top:1px solid var(--line); margin:5px 4px; }
+  #tools { background:var(--panel); border-right:1px solid var(--line); display:grid; grid-template-columns:58px 58px; grid-auto-rows:min-content;
+           justify-content:center; align-content:start; padding:10px 0; gap:3px; overflow:auto; }
+  #tools button { width:58px; height:52px; border:1px solid transparent; border-radius:8px; background:none; cursor:pointer; position:relative;
+                  font:inherit; font-size:10.5px; color:var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:0; }
+  #tools button:hover:not(:disabled) { background:var(--hover); }
+  #tools button svg.ic { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  #tools button .key { position:absolute; top:3px; right:4px; font-size:8.5px; line-height:1; color:var(--muted); font-weight:600; }
+  #tools button.on { background:var(--accentbg); border-color:var(--accent); color:var(--accent); }
+  #tools button.on .key { color:var(--accent); }
+  #tools .grp { grid-column:1 / 3; font-size:9px; font-weight:650; letter-spacing:.09em; text-transform:uppercase; color:var(--muted);
+                padding:10px 6px 3px; }
+  #tools .grp:first-child { padding-top:0; }
+  #tools button:disabled { opacity:.32; cursor:default; }
+  #stage { overflow:auto; position:relative; background-color:var(--bg); background-image:radial-gradient(var(--dot) 1px, transparent 1.2px); background-size:18px 18px; }
+  #svg { display:block; margin:22px; background:#fff; border-radius:3px; box-shadow:0 1px 2px rgba(0,0,0,.12), 0 6px 22px rgba(16,24,40,.16); user-select:none; }
+  #side { background:var(--panel); border-left:1px solid var(--line); overflow:auto; padding:4px 14px 24px; }
+  #side h2 { font-size:10.5px; font-weight:650; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:18px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+  #side label { display:block; margin:7px 0 2px; color:var(--muted); font-size:12px; }
+  #side label.inline { display:flex; align-items:center; gap:6px; color:var(--ink); }
+  #side input[type=text], #side input[type=number], #side select { width:100%; height:30px; padding:4px 8px; border:1px solid var(--line); border-radius:6px;
+            font:inherit; background:var(--panel2); color:var(--ink); outline:none; transition:border-color .12s, box-shadow .12s; }
+  #side input[type=text]:focus, #side input[type=number]:focus, #side select:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accentbg); }
+  #side input[type=range] { width:100%; }
+  #side input[type=color] { width:100%; height:28px; border:1px solid var(--line); border-radius:4px; background:var(--panel2); }
+  #side .row { display:flex; gap:6px; } #side .row > * { flex:1; min-width:0; }
+  #side button { padding:5px 11px; border:1px solid var(--line); border-radius:6px; background:var(--panel2); color:var(--ink); cursor:pointer; margin:4px 4px 0 0; font:inherit; }
+  #side button:hover { border-color:var(--accent); }
+  #layers { list-style:none; padding:0; margin:0; border:1px solid var(--line); border-radius:8px; max-height:300px; overflow:auto; }
+  #layers li { display:flex; align-items:center; gap:7px; padding:5px 8px; border-bottom:1px solid var(--line); cursor:pointer; }
+  #layers li:hover { background:var(--hover); }
+  #layers li:last-child { border-bottom:0; }
+  #layers li.sel { background:var(--accentbg); }
+  #layers li.hid { opacity:.45; }
+  #layers li svg { flex:none; border:1px solid #888; }
+  #layers li .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #layers li .ren { opacity:.35; } #layers li:hover .ren, #layers li.sel .ren { opacity:1; }
+  #layers li .k { margin-left:auto; color:var(--muted); font-size:11px; white-space:nowrap; }
+  .legord { list-style:none; padding:0; margin:0; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .legord li { display:flex; align-items:center; gap:6px; padding:3px 6px; border-bottom:1px solid var(--line); }
+  .legord li:last-child { border-bottom:0; } .legord li svg { flex:none; border:1px solid #888; }
+  .legord .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .legord .k { margin-left:auto; white-space:nowrap; }
+  #side .legord .eye { border:1px solid var(--line); background:var(--panel2); color:var(--ink); cursor:pointer; padding:0 5px; margin:0 0 0 3px; font-size:10px; line-height:16px; border-radius:3px; }
+  #side .legord .eye:disabled { opacity:.3; cursor:default; } #side .legord .eye:not(:disabled):hover { border-color:var(--accent); color:var(--accent); }
+  #layers li .eye { border:0; background:none; color:var(--muted); cursor:pointer; padding:0 2px; margin:0; font-size:13px; }
+  .note { color:var(--muted); font-size:11.5px; margin-top:6px; }
+  .warn { color:var(--warn); }
+  .swatches { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; margin:4px 0 6px; }
+  .swatches div span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; white-space:normal; line-height:1.15; min-height:2.3em; font-size:9.5px; }
+  #side .patSearch { width:100%; height:30px; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--panel2); color:var(--ink); font:inherit; margin:2px 0 6px; outline:none; }
+  #side .patSearch:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accentbg); }
+  .pgrp { border-bottom:1px solid var(--line); } .pgrp summary { cursor:pointer; padding:6px 2px; font-size:12px; font-weight:600; list-style-position:inside; }
+  .pgrp summary span { color:var(--muted); font-weight:400; font-size:11px; margin-left:4px; }
+  .swatches div { border:1px solid var(--line); border-radius:6px; padding:3px 2px 2px; text-align:center; font-size:9.5px; cursor:pointer; background:var(--panel2); overflow:hidden; }
+  .swatches div:hover { border-color:var(--accent); }
+  .swatches div.on { border-color:var(--accent); background:var(--accentbg); }
+  .swatches svg { display:block; margin:0 auto 1px; border-radius:2px; }
+  table.iv { width:100%; border-collapse:collapse; font-size:12px; }
+  table.iv td { padding:2px; } table.iv input, table.iv select { padding:2px 3px !important; }
+  footer { grid-column:1/4; display:flex; align-items:center; gap:0; padding:0 12px; background:var(--head); border-top:1px solid var(--line); color:var(--muted); font-size:11.5px; }
+  footer > span:not(.sp):not(:empty) + span:not(:empty) { border-left:1px solid var(--line2); margin-left:12px; padding-left:12px; }
+  footer b { color:var(--ink); font-weight:600; }
+  #toast { position:fixed; left:50%; bottom:42px; transform:translateX(-50%) translateY(6px); background:#1f2731; color:#fff; padding:9px 16px; border-radius:8px;
+           font-size:13px; opacity:0; transition:opacity .2s, transform .2s; pointer-events:none; z-index:60; max-width:70vw; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+  #toast.show { transform:translateX(-50%); }
+  #toast.show { opacity:.95; }
+  #help { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:center; justify-content:center; z-index:30; }
+  #help .box { background:var(--panel); color:var(--ink); border-radius:12px; padding:20px 24px; border:1px solid var(--line); width:min(720px, 92vw); max-height:86vh; overflow:auto; box-shadow:0 6px 30px rgba(0,0,0,.4); }
+  #help h3 { margin:0 0 8px; } #help table { border-collapse:collapse; width:100%; } #help td { padding:3px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  #help kbd { background:var(--panel2); border:1px solid var(--line); border-radius:3px; padding:0 5px; font:12px Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><path d="M3 8c3-2 6 2 9 0s6-2 9 0M3 13c3-2 6 2 9 0s6-2 9 0M3 18c3-2 6 2 9 0s6-2 9 0"/></svg></div><b>Exploregeo</b><span>Section editor</span></div>
+  <div class="menu"><button><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4"/></svg>File<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="dd">
+    <button id="bNew" title="Start a blank section"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg><span class="t">New section<small>Start a blank section</small></span></button>
+    <button id="bOpen" title="Open a saved section (.json)"><svg class="i" viewBox="0 0 24 24"><path d="M3 7v12h18V9h-9l-2-2z"/></svg><span class="t">Open...<small>A saved section (.json)</small></span></button>
+    <button id="bSave" title="Save the section as .json to open and edit later (Ctrl+S)"><svg class="i" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg><span class="t">Save<small>Section as .json, to edit again later</small></span><span class="kb">Ctrl+S</span></button>
+  </div></div>
+  <div class="menu"><button><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg>Export<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="dd">
+    <div class="hd">Drawing</div>
+    <button id="bSvg" title="Export the drawing as SVG (vector; Illustrator, Inkscape, Word)"><svg class="i" viewBox="0 0 24 24"><path d="M5 19L19 5M5 19h4M5 19v-4M19 5h-4M19 5v4"/></svg><span class="t">SVG<small>Vector - Illustrator, Inkscape, Word</small></span></button>
+    <button id="bPng" title="Export the drawing as PNG (3x resolution)"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.01"/></svg><span class="t">PNG<small>Image at 3x resolution</small></span></button>
+    <hr><div class="hd">3D, real coordinates (E, N, RL)</div>
+    <button id="bDxf" title="Export the linework in 3D as DXF (real Easting, Northing, RL along the section)"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span class="t">DXF<small>Leapfrog, Micromine, ArcGIS Pro, AutoCAD</small></span></button>
+    <button id="bStr" title="Export the linework in 3D as a Surpac string file (.str)"><svg class="i" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span class="t">STR (Surpac string)<small>Y = Northing, X = Easting, Z = RL</small></span></button>
+    <hr><div class="hd">Connect</div>
+    <button id="bSend" title="Send this section to the 3D viewer (it must be open): the section appears as a panel in real position, layer Interpreted sections"><svg class="i" viewBox="0 0 24 24"><path d="M4 12h11M11 7l5 5-5 5M20 4v16"/></svg><span class="t">Send to 3D viewer<small>Any open viewer from your list</small></span></button>
+    <button id="bViewers" title="The 3D viewers this editor can send to (name and address)"><svg class="i" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="t">3D viewers...<small>Add or remove viewer addresses</small></span></button>
+    <hr><div class="hd">Data</div>
+    <button id="bHoles" title="Drill holes drawn in this section as an Excel table: hole ID, collar X Y Z, azimuth, dip, length; logged intervals on a second sheet"><svg class="i" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM4 9h16M4 15h16M10 3v18"/></svg><span class="t">Drill holes (Excel)<small>Hole ID, X, Y, Z, azimuth, dip, length</small></span></button>
+  </div></div>
+  <span id="docName"></span>
+  <span class="sp"></span>
+  <button id="bUndo" class="ico" title="Undo (Ctrl+Z)"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="bRedo" class="ico" title="Redo (Ctrl+Y)"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+  <span class="sep"></span>
+  <div class="seg">
+    <button id="bZout" class="ico" title="Zoom out (Ctrl+mouse wheel)"><svg class="i" viewBox="0 0 24 24"><path d="M10.5 3.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5.6-5.6M7.5 10.5h6"/></svg></button>
+    <button id="bZfit" title="Fit the section in the window"><svg class="i" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></svg>Fit</button>
+    <button id="bZin" class="ico" title="Zoom in (Ctrl+mouse wheel)"><svg class="i" viewBox="0 0 24 24"><path d="M10.5 3.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5.6-5.6M7.5 10.5h6M10.5 7.5v6"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <button id="bTheme" class="ico" title="Switch dark / light mode"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+  <button id="bHelp" class="ico" title="How to use the editor (?)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6M12 17h.01"/></svg></button>
+  <input type="file" id="fOpen" accept=".json,application/json" hidden>
+</header>
+
+<div id="tools">
+  <div class="grp">Select &amp; view</div>
+  <button data-tool="select" title="Select (V): click an object; drag it to move it; drag its points to reshape it"><svg class="ic" viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L10 19z"/></svg>Select<span class="key">V</span></button>
+  <button data-tool="crop" title="Crop (C): drag a rectangle to set the section window"><svg class="ic" viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></svg>Crop<span class="key">C</span></button>
+  <div class="grp">Ground</div>
+  <button data-tool="surface" title="Topography (T): draw the ground surface from left to right; rock above it is cut away"><svg class="ic" viewBox="0 0 24 24"><path d="M2 18l5.5-7 4 4.5 4-6 6.5 8.5"/></svg>Topo<span class="key">T</span></button>
+  <button id="bTopo" title="Original topography: when on, the ground stays where it is today and faulted blocks are cut at today's surface. When off (default), the ground moves down/up with the fault blocks."><svg class="ic" viewBox="0 0 24 24"><path d="M2 15l5.5-6 4 4 4-5 6.5 7M2 20h20M5 20v-2M10 20v-2M15 20v-2M20 20v-2"/></svg><span id="bTopoT">Orig. topo</span><span class="key" id="bTopoK">off</span></button>
+  <div class="grp">Rock</div>
+  <button data-tool="horizon" title="Layer (L): click the top contact of a rock layer across the section, double-click to finish. The rock fills down to the next layer."><svg class="ic" viewBox="0 0 24 24"><path d="M3 7c3-2 6 2 9 0s6-2 9 0M3 12c3-2 6 2 9 0s6-2 9 0M3 17c3-2 6 2 9 0s6-2 9 0"/></svg>Layer<span class="key">L</span></button>
+  <button data-tool="body" title="Body (B): click around a lens, dyke, plug or ore body, double-click to close"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4c5 0 9 3 8 8s-6 8-11 7-6-5-5-9 3-6 8-6z"/></svg>Body<span class="key">B</span></button>
+  <button data-tool="line" title="Line (K): draw a contact / split line, then use Fill to colour the areas it closes off"><svg class="ic" viewBox="0 0 24 24"><path d="M3 18c3-7 6-1 9-6s5-7 9-7"/></svg>Line<span class="key">K</span></button>
+  <button data-tool="fill" title="Fill (G): pick a rock pattern on the right, then click inside any closed area"><svg class="ic" viewBox="0 0 24 24"><path d="M19 11l-8-8-8.3 8.3a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0zM5 2l5 5M2.5 13H17M21 19.5a1.8 1.8 0 1 1-3.6 0c0-1.5 1.8-2.6 1.8-4 0 1.4 1.8 2.5 1.8 4z"/></svg>Fill<span class="key">G</span></button>
+  <div class="grp">Structure &amp; data</div>
+  <button data-tool="fault" title="Fault (F): click along the fault, double-click to finish; set type and throw on the right, or drag a block"><svg class="ic" viewBox="0 0 24 24"><path d="M7 21L17 3M10.5 8.5L6 9.5l1 4M13.5 15.5l4.5-1-1-4"/></svg>Fault<span class="key">F</span></button>
+  <button data-tool="hole" title="Drill hole (H): click the collar then the end of hole, double-click to finish"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v18M8 3h8M9.5 8h5M9.5 13h5M9.5 18h5"/></svg>Hole<span class="key">H</span></button>
+  <div class="grp">Selected object</div>
+  <button id="bBelow" title="Add a layer below the selected layer, same shape (select a layer first)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M12 14v7M9 18l3 3 3-3"/></svg>Below<span class="key">layer</span></button>
+  <button id="bDup" title="Duplicate the selected object (Ctrl+D)"><svg class="ic" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>Copy<span class="key">Ctrl+D</span></button>
+  <button id="bUp" title="Bring forward: drawn later, on top (PgUp)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Up<span class="key">PgUp</span></button>
+  <button id="bDown" title="Send backward: drawn earlier, underneath (PgDn)"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Down<span class="key">PgDn</span></button>
+  <button id="bDel" title="Delete the selected object (Delete)"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>Delete<span class="key">Del</span></button>
+</div>
+
+<div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+<div id="side">
+  <div id="props"></div>
+  <h2>Objects <span style="text-transform:none;letter-spacing:0">(top of list = drawn last)</span></h2>
+  <ul id="layers"></ul>
+</div>
+
+<footer><span id="hint"></span><span class="sp" style="flex:1"></span><span id="pos"></span><span id="zoomTxt"></span></footer>
+<div id="toast"></div>
+
+<div id="help"><div class="box">
+  <h3>How to draw a section</h3>
+  <table>
+    <tr><td><b>Layers</b></td><td>Choose <b>Layer</b>, click along the top contact of the youngest rock from left to right, double-click (or Enter) to finish. Draw the next contact underneath, or select a layer and press <b>Below</b> to copy its shape lower down. Each layer fills down to the next one.</td></tr>
+    <tr><td><b>Split &amp; fill</b></td><td>Choose <b>Line</b> and draw a line that splits an area (start and end it on other lines - it snaps to them). Then choose <b>Fill</b>, pick a pattern on the right and click inside the area.</td></tr>
+    <tr><td><b>Bodies</b></td><td><b>Body</b> draws a closed shape (lens, dyke, plug, ore body).</td></tr>
+    <tr><td><b>Faults</b></td><td>Draw with <b>Fault</b>, then set <i>type</i> (normal / reverse / thrust) and <i>throw</i>. The hanging wall moves along the fault; everything drawn <i>before</i> the fault is cut and shifted. Things drawn after it are not moved.</td></tr>
+    <tr><td><b>Topography</b></td><td><b>Topo</b> draws the ground; everything above it is removed (erosion).</td></tr>
+    <tr><td><b>Curves</b></td><td>Every line is a smooth curve through its points. Click point by point, or <b>press and drag</b> to draw freehand. Bricks, dashes and other bedding patterns bend with the layer.</td></tr>
+    <tr><td><b>Fault blocks</b></td><td>A fault splits the section in two. Select it and <b>drag either side</b> to slide that block along the fault.</td></tr>
+    <tr><td><b>Edit</b></td><td>Click a layer or filled area: all nodes of its contacts appear (blue = this object, orange = the contacts around it) - drag any of them. The grey box stretches (squares) or rotates (round handle) the object. Click to select. Drag inside it to move it. Drag a point to reshape; double-click a line to add a point; right-click a point to delete it. Points snap to other lines and points (hold <kbd>Alt</kbd> to stop snapping).</td></tr>
+    <tr><td><b>Look</b></td><td>Pattern, colour, pattern angle and size are on the right. Hide objects with the eye in the list. Set the window, labels and vertical exaggeration with nothing selected (or use <b>Crop</b>).</td></tr>
+    <tr><td><b>Keys</b></td><td><kbd>V</kbd> select <kbd>L</kbd> layer <kbd>K</kbd> line <kbd>G</kbd> fill <kbd>B</kbd> body <kbd>F</kbd> fault <kbd>T</kbd> topo <kbd>H</kbd> hole <kbd>C</kbd> crop &middot;
+      <kbd>Enter</kbd> finish <kbd>Esc</kbd> cancel <kbd>Backspace</kbd> remove last point &middot; <kbd>Del</kbd> delete <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd> undo/redo
+      <kbd>F2</kbd> or double-click a name in the list = rename &middot; <kbd>Ctrl+D</kbd> copy <kbd>Ctrl+S</kbd> save &middot; arrows nudge (Shift = x10) &middot; <kbd>Ctrl</kbd>+wheel zoom</td></tr>
+    <tr><td><b>Saving</b></td><td>Your work is kept in this browser automatically. <b>Save</b> writes a .json file you can open again here; <b>Export</b> gives SVG or PNG for reports.</td></tr>
+  </table>
+  <p style="text-align:right;margin:12px 0 0"><button id="bHelpClose">Close</button></p>
+</div></div>
+
+<script>
+"use strict";
+/* Exploregeo cross-section editor - offline, no external libraries.
+   Coordinates are metres: x = distance along the section, z = elevation (RL). */
+
+const INIT_DOC = /*__INIT_DOC__*/null;
+
+// ------------------------------------------------------------------ rock patterns
+const PATTERN_GROUPS = ["Intrusive rocks", "Porphyry intrusives", "Volcanic rocks", "Other dykes", "Carbonate rocks", "Skarn", "Sedimentary rocks", "Silica bodies", "Vein types", "Breccias and fault rocks", "Metamorphic rocks", "Ultramafic rocks", "Cover", "Ore and alteration", "Other"];
+const PATTERNS = {
+  quartzolite: {"name": "Quartzolite", "color": "#fdf5e6", "group": "Intrusive rocks", "m": "odot|dot|"},
+  quartz_rich_granitoid: {"name": "Quartz-rich granitoid", "color": "#fbd3e0", "group": "Intrusive rocks", "m": "plus|odot|"},
+  alkali_feldspar_granite: {"name": "Alkali-feldspar granite", "color": "#e8436f", "group": "Intrusive rocks", "m": "plus|tick|"},
+  felsic_intrusive: {"name": "Granite", "color": "#e7298a", "group": "Intrusive rocks"},
+  syenogranite: {"name": "Syenogranite", "color": "#ef5a8a", "group": "Intrusive rocks", "m": "plus|bar|"},
+  monzogranite: {"name": "Monzogranite", "color": "#f27fa5", "group": "Intrusive rocks", "m": "plus|dot|"},
+  granodiorite: {"name": "Granodiorite", "color": "#f1a5c4", "group": "Intrusive rocks"},
+  tonalite: {"name": "Tonalite", "color": "#f6c1d6", "group": "Intrusive rocks", "m": "plus|dash|"},
+  trondhjemite: {"name": "Trondhjemite", "color": "#fadbe7", "group": "Intrusive rocks", "m": "plus|odot|dots"},
+  quartz_alkali_syenite: {"name": "Quartz alkali-feldspar syenite", "color": "#f4a261", "group": "Intrusive rocks", "m": "bar|plus|"},
+  quartz_syenite: {"name": "Quartz syenite", "color": "#f6b27a", "group": "Intrusive rocks", "m": "bar|dot|"},
+  quartz_monzonite: {"name": "Quartz monzonite", "color": "#f7c59f", "group": "Intrusive rocks", "m": "plus|x|"},
+  quartz_monzodiorite: {"name": "Quartz monzodiorite", "color": "#d9c6a5", "group": "Intrusive rocks", "m": "x|plus|"},
+  quartz_monzogabbro: {"name": "Quartz monzogabbro", "color": "#a8c49a", "group": "Intrusive rocks", "m": "x|dot|"},
+  quartz_diorite: {"name": "Quartz diorite", "color": "#c5d8b0", "group": "Intrusive rocks", "m": "x|odot|"},
+  quartz_gabbro: {"name": "Quartz gabbro", "color": "#5d9b62", "group": "Intrusive rocks", "m": "x|odot|dots"},
+  alkali_feldspar_syenite: {"name": "Alkali-feldspar syenite", "color": "#e76f51", "group": "Intrusive rocks", "m": "bar||"},
+  syenite: {"name": "Syenite", "color": "#f08c5a", "group": "Intrusive rocks", "m": "bar|tick|"},
+  monzonite: {"name": "Monzonite", "color": "#f5b895", "group": "Intrusive rocks", "m": "bar|x|"},
+  monzodiorite: {"name": "Monzodiorite", "color": "#c9b79c", "group": "Intrusive rocks", "m": "x|bar|"},
+  monzogabbro: {"name": "Monzogabbro", "color": "#7fa07a", "group": "Intrusive rocks", "m": "x|tick|"},
+  diorite: {"name": "Diorite", "color": "#c994c7", "group": "Intrusive rocks"},
+  mafic_intrusive: {"name": "Gabbro", "color": "#2e7d32", "group": "Intrusive rocks"},
+  anorthosite: {"name": "Anorthosite", "color": "#e8ece6", "group": "Intrusive rocks", "m": "osq|x|"},
+  granitoid: {"name": "Granitoid", "color": "#f4b6c2", "group": "Intrusive rocks", "m": "plus|plus|dots"},
+  other_intrusive: {"name": "Other intrusive", "color": "#8c510a", "group": "Intrusive rocks"},
+  porphyry: {"name": "Porphyry", "color": "#f4a6c8", "group": "Porphyry intrusives"},
+  granodiorite_porphyry: {"name": "Granodiorite porphyry", "color": "#f5b8cf", "group": "Porphyry intrusives", "m": "plus|phen|"},
+  quartz_diorite_porphyry: {"name": "Quartz diorite porphyry", "color": "#d6e3c3", "group": "Porphyry intrusives", "m": "x|phen|"},
+  diorite_porphyry: {"name": "Diorite porphyry", "color": "#d4b5d6", "group": "Porphyry intrusives", "m": "x|phen|dots"},
+  tonalite_porphyry: {"name": "Tonalite porphyry", "color": "#f8d0e0", "group": "Porphyry intrusives", "m": "dash|phen|"},
+  quartz_monzonite_porphyry: {"name": "Quartz monzonite porphyry", "color": "#f9d3b4", "group": "Porphyry intrusives", "m": "plus|phen|dots"},
+  monzonite_porphyry: {"name": "Monzonite porphyry", "color": "#f7c7a6", "group": "Porphyry intrusives", "m": "bar|phen|"},
+  dacite_porphyry: {"name": "Dacite porphyry", "color": "#fbe0b8", "group": "Porphyry intrusives", "m": "caret|phen|"},
+  andesite_porphyry: {"name": "Andesite porphyry", "color": "#d4eaa9", "group": "Porphyry intrusives", "m": "v|phen|"},
+  qfp: {"name": "Quartz–feldspar porphyry", "color": "#fde9d0", "group": "Porphyry intrusives", "m": "odot|phen|"},
+  feldspar_porphyry: {"name": "Feldspar porphyry", "color": "#f3e1c7", "group": "Porphyry intrusives", "m": "phen||"},
+  hornblende_porphyry: {"name": "Hornblende porphyry", "color": "#bcd8b0", "group": "Porphyry intrusives", "m": "bar|phen|"},
+  andesite: {"name": "Andesite", "color": "#c2e699", "group": "Volcanic rocks"},
+  basaltic_andesite: {"name": "Basaltic andesite", "color": "#8fca6e", "group": "Volcanic rocks", "m": "v|vv|"},
+  basalt: {"name": "Basalt", "color": "#31a354", "group": "Volcanic rocks"},
+  dacite: {"name": "Dacite", "color": "#fec98a", "group": "Volcanic rocks", "m": "caret|dot|"},
+  rhyolite: {"name": "Rhyolite", "color": "#fdd0a2", "group": "Volcanic rocks"},
+  trachyte: {"name": "Trachyte", "color": "#f6a5a5", "group": "Volcanic rocks", "m": "caret|bar|"},
+  latite: {"name": "Latite", "color": "#e8b796", "group": "Volcanic rocks", "m": "caret|x|"},
+  trachyandesite: {"name": "Trachyandesite", "color": "#d7c58a", "group": "Volcanic rocks", "m": "v|bar|"},
+  tuff: {"name": "Tuff", "color": "#fee6ce", "group": "Volcanic rocks"},
+  lithic_tuff: {"name": "Lithic tuff", "color": "#f1dcc0", "group": "Volcanic rocks", "m": "caret|tri|dots"},
+  crystal_tuff: {"name": "Crystal tuff", "color": "#f7e6d0", "group": "Volcanic rocks", "m": "caret|phen|dots"},
+  welded_tuff: {"name": "Welded tuff", "color": "#e9c7a3", "group": "Volcanic rocks", "m": "lens|lens|"},
+  ignimbrite: {"name": "Ignimbrite", "color": "#e2b48d", "group": "Volcanic rocks", "m": "lens|caret|"},
+  volcanic_breccia: {"name": "Volcanic breccia", "color": "#c9b48f", "group": "Volcanic rocks", "m": "tri|caret|"},
+  volcaniclastic_sandstone: {"name": "Volcaniclastic sandstone", "color": "#efd9a7", "group": "Volcanic rocks", "m": "caret|dot|dots"},
+  agglomerate: {"name": "Agglomerate", "color": "#cbb99a", "group": "Volcanic rocks", "m": "circ|caret|"},
+  pumice: {"name": "Pumice", "color": "#f5f0e1", "group": "Volcanic rocks", "m": "odot|odot|dots"},
+  scoria: {"name": "Scoria", "color": "#7a3b2e", "group": "Volcanic rocks", "m": "bigdot|odot|"},
+  pillow_basalt: {"name": "Pillow basalt", "color": "#3f9a4a", "group": "Volcanic rocks", "m": "arc|arc|"},
+  felsic_volcanic: {"name": "Felsic volcanic", "color": "#fdae61", "group": "Volcanic rocks"},
+  intermediate_volcanic: {"name": "Intermediate volcanic", "color": "#a6d96a", "group": "Volcanic rocks"},
+  mafic_volcanic: {"name": "Mafic volcanic", "color": "#4daf4a", "group": "Volcanic rocks"},
+  volcaniclastic: {"name": "Volcaniclastic", "color": "#f7c98b", "group": "Volcanic rocks"},
+  volcanic_unknown: {"name": "Volcanic", "color": "#c7c7a0", "group": "Volcanic rocks"},
+  lamprophyre: {"name": "Lamprophyre", "color": "#4b3b47", "group": "Other dykes", "m": "x|x|"},
+  albitite: {"name": "Albitite", "color": "#f3f6fb", "group": "Other dykes", "m": "bar|tick|"},
+  aplite: {"name": "Aplite", "color": "#fff4e8", "group": "Other dykes", "m": "dot|dot|dots"},
+  microdiorite_dyke: {"name": "Microdiorite dyke", "color": "#c7aecb", "group": "Other dykes", "m": "x|dot|"},
+  basalt_dyke: {"name": "Basalt dyke", "color": "#2f8f3f", "group": "Other dykes", "m": "v|v|d"},
+  andesite_dyke: {"name": "Andesite dyke", "color": "#9ccf72", "group": "Other dykes", "m": "v|dot|d"},
+  dolerite: {"name": "Dolerite dyke", "color": "#66bb6a", "group": "Other dykes"},
+  pegmatite: {"name": "Pegmatite", "color": "#fbe3ef", "group": "Other dykes"},
+  limestone_bedded: {"name": "Bedded limestone", "color": "#cfd8e3", "group": "Carbonate rocks", "m": "||brick,hh"},
+  limestone_reef: {"name": "Reef limestone", "color": "#d9e4cf", "group": "Carbonate rocks", "m": "circ|-|brick"},
+  limestone: {"name": "Limestone", "color": "#d0d0d0", "group": "Carbonate rocks"},
+  dolomitic_limestone: {"name": "Dolomitic limestone", "color": "#d3dde6", "group": "Carbonate rocks", "m": "||brick,d"},
+  dolomite: {"name": "Dolostone", "color": "#cfd8dc", "group": "Carbonate rocks"},
+  marl: {"name": "Marl", "color": "#d6d0b8", "group": "Carbonate rocks"},
+  calc_siltstone: {"name": "Calcareous siltstone", "color": "#dcdcc8", "group": "Carbonate rocks", "m": "dot|-|brick"},
+  calc_shale: {"name": "Calcareous shale", "color": "#d4d0c4", "group": "Carbonate rocks", "m": "dash|-|brick"},
+  calc_sandstone: {"name": "Calcareous sandstone", "color": "#ece0b0", "group": "Carbonate rocks", "m": "dot|dot|brick"},
+  skarn: {"name": "Skarn", "color": "#8fbc8f", "group": "Skarn"},
+  exoskarn: {"name": "Exoskarn", "color": "#9ccc9c", "group": "Skarn", "m": "osq|dia|"},
+  endoskarn: {"name": "Endoskarn", "color": "#b7d7a8", "group": "Skarn", "m": "osq|plus|"},
+  garnet_skarn: {"name": "Garnet skarn", "color": "#b5543c", "group": "Skarn", "m": "dia|dia|"},
+  pyroxene_skarn: {"name": "Pyroxene skarn", "color": "#5c8a4a", "group": "Skarn", "m": "bar|bar|"},
+  garnet_pyroxene_skarn: {"name": "Garnet–pyroxene skarn", "color": "#8d6e4a", "group": "Skarn", "m": "dia|bar|"},
+  pyroxene_garnet_skarn: {"name": "Pyroxene–garnet skarn", "color": "#76804a", "group": "Skarn", "m": "bar|dia|"},
+  wollastonite_skarn: {"name": "Wollastonite skarn", "color": "#f1f1e6", "group": "Skarn", "m": "star|star|"},
+  vesuvianite_skarn: {"name": "Vesuvianite skarn", "color": "#a9a24a", "group": "Skarn", "m": "osq|osq|"},
+  magnesian_skarn: {"name": "Magnesian skarn", "color": "#9fbfb0", "group": "Skarn", "m": "osq|x|"},
+  skarnoid: {"name": "Skarnoid", "color": "#b9c9a6", "group": "Skarn", "m": "osq|tick|"},
+  hornfels: {"name": "Hornfels", "color": "#8d8d7a", "group": "Skarn"},
+  calc_silicate_hornfels: {"name": "Calc-silicate hornfels", "color": "#a9b48a", "group": "Skarn", "m": "dash|osq|"},
+  calc_silicate_rock: {"name": "Calc-silicate rock", "color": "#c2c99a", "group": "Skarn", "m": "osq|dash|h"},
+  sandstone: {"name": "Sandstone", "color": "#f6e8a0", "group": "Sedimentary rocks"},
+  siltstone: {"name": "Siltstone", "color": "#e0d8c0", "group": "Sedimentary rocks"},
+  mudstone: {"name": "Mudstone", "color": "#cfc7ba", "group": "Sedimentary rocks", "m": "dash|dash|dots"},
+  shale: {"name": "Shale", "color": "#d9d2c7", "group": "Sedimentary rocks"},
+  greywacke: {"name": "Greywacke", "color": "#c7c3a3", "group": "Sedimentary rocks", "m": "dot|tri|"},
+  black_shale: {"name": "Black shale", "color": "#3a3a3a", "group": "Sedimentary rocks", "m": "dash|dash|"},
+  chert: {"name": "Chert", "color": "#e8d0d0", "group": "Sedimentary rocks"},
+  conglomerate: {"name": "Conglomerate", "color": "#f2dfa0", "group": "Sedimentary rocks"},
+  sed_breccia: {"name": "Sedimentary breccia", "color": "#d6c39d", "group": "Sedimentary rocks", "m": "tri|dot|"},
+  silica_cap: {"name": "Silica cap", "color": "#f4f7fb", "group": "Silica bodies", "m": "||dd"},
+  massive_silica: {"name": "Massive silica", "color": "#eaf0f7", "group": "Silica bodies", "m": "||xh"},
+  vuggy_silica: {"name": "Vuggy silica", "color": "#eef2f6", "group": "Silica bodies", "m": "odot|circ|"},
+  opaline_silica: {"name": "Opaline silica", "color": "#f6f1fb", "group": "Silica bodies", "m": "wav|wav|"},
+  jasperoid: {"name": "Jasperoid", "color": "#c0504d", "group": "Silica bodies", "m": "||xh"},
+  silicified: {"name": "Silicified rock", "color": "#e3f2fd", "group": "Silica bodies"},
+  quartz_alunite: {"name": "Quartz–alunite rock", "color": "#f2e8f5", "group": "Silica bodies", "m": "dot|dot|dd"},
+  vein: {"name": "Vein", "color": "#d7191c", "group": "Vein types"},
+  quartz_vein: {"name": "Quartz vein", "color": "#ffffff", "group": "Vein types"},
+  qtz_adularia_vein: {"name": "Quartz–adularia vein", "color": "#fbe4ec", "group": "Vein types", "m": "phen|-|d"},
+  qtz_calcite_vein: {"name": "Quartz–calcite vein", "color": "#e6f2fb", "group": "Vein types", "m": "dia|-|d"},
+  calcite_vein: {"name": "Calcite vein", "color": "#d6ecfa", "group": "Vein types", "m": "rh|-|d"},
+  rhodochrosite_vein: {"name": "Rhodochrosite vein", "color": "#f4a7b9", "group": "Vein types", "m": "rh|-|d"},
+  cbm_vein: {"name": "Carbonate–base metal vein", "color": "#b0b8c2", "group": "Vein types", "m": "bigdot|-|d"},
+  banded_vein: {"name": "Banded (colloform–crustiform) quartz vein", "color": "#f7f7f7", "group": "Vein types", "m": "||ww"},
+  bladed_calcite_vein: {"name": "Bladed calcite vein", "color": "#e3f0fa", "group": "Vein types", "m": "bar|tick|d"},
+  chalcedony_vein: {"name": "Chalcedony vein", "color": "#eef3f8", "group": "Vein types", "m": "wav|-|d"},
+  amethyst_vein: {"name": "Amethyst vein", "color": "#c9a7e6", "group": "Vein types", "m": "dia|-|d"},
+  sulfide_vein: {"name": "Sulfide vein", "color": "#3b3b3b", "group": "Vein types", "m": "||d"},
+  stockwork: {"name": "Stockwork", "color": "#f2efe6", "group": "Vein types", "m": "||xh"},
+  sheeted_veins: {"name": "Sheeted veins", "color": "#efece2", "group": "Vein types", "m": "||dd"},
+  vein_breccia: {"name": "Vein breccia", "color": "#e9e2d2", "group": "Vein types", "m": "tri|-|d"},
+  breccia: {"name": "Breccia", "color": "#d8c3a5", "group": "Breccias and fault rocks"},
+  hydrothermal_breccia: {"name": "Hydrothermal breccia", "color": "#d9c7b0", "group": "Breccias and fault rocks", "m": "tri|dot|"},
+  phreatic_breccia: {"name": "Phreatic breccia", "color": "#d8cfbf", "group": "Breccias and fault rocks", "m": "tri|odot|"},
+  mh_breccia: {"name": "Magmatic–hydrothermal breccia", "color": "#d1b8a6", "group": "Breccias and fault rocks", "m": "tri|plus|"},
+  tourmaline_breccia: {"name": "Tourmaline breccia", "color": "#8a8079", "group": "Breccias and fault rocks", "m": "tri|bigdot|"},
+  phreatomagmatic_breccia: {"name": "Phreatomagmatic breccia", "color": "#c9bfae", "group": "Breccias and fault rocks", "m": "tri|circ|"},
+  diatreme_breccia: {"name": "Diatreme breccia", "color": "#b8a991", "group": "Breccias and fault rocks", "m": "circ|tri|dots"},
+  igneous_breccia: {"name": "Igneous (intrusion) breccia", "color": "#dcbcc4", "group": "Breccias and fault rocks", "m": "tri|x|"},
+  pebble_dyke: {"name": "Pebble dyke", "color": "#d7cbb6", "group": "Breccias and fault rocks", "m": "circ|odot|"},
+  breccia_crackle: {"name": "Crackle breccia", "color": "#e6d8c0", "group": "Breccias and fault rocks"},
+  jigsaw_breccia: {"name": "Jigsaw breccia", "color": "#e4d6bd", "group": "Breccias and fault rocks", "m": "=breccia_mosaic"},
+  breccia_mosaic: {"name": "Mosaic breccia", "color": "#ddc9a8", "group": "Breccias and fault rocks"},
+  breccia_chaotic: {"name": "Chaotic breccia", "color": "#d2b48c", "group": "Breccias and fault rocks"},
+  fault_breccia: {"name": "Fault breccia", "color": "#cdbfae", "group": "Breccias and fault rocks", "m": "tri|tri2|d"},
+  fault_gouge: {"name": "Fault gouge", "color": "#b9b2a6", "group": "Breccias and fault rocks", "m": "||ww,h6"},
+  cataclasite: {"name": "Cataclasite", "color": "#bfb6aa", "group": "Breccias and fault rocks", "m": "dot|tri2|dd"},
+  protomylonite: {"name": "Protomylonite", "color": "#cec4dc", "group": "Breccias and fault rocks", "m": "lens|-|w"},
+  mylonite: {"name": "Mylonite", "color": "#c6b8d8", "group": "Breccias and fault rocks"},
+  ultramylonite: {"name": "Ultramylonite", "color": "#a99cc4", "group": "Breccias and fault rocks", "m": "||ww,h6"},
+  pseudotachylyte: {"name": "Pseudotachylyte", "color": "#3d3540", "group": "Breccias and fault rocks", "m": "||w"},
+  greenstone: {"name": "Greenstone", "color": "#6fa36f", "group": "Metamorphic rocks", "m": "v|wav|"},
+  schist: {"name": "Schist", "color": "#9e9ac8", "group": "Metamorphic rocks"},
+  slate: {"name": "Slate", "color": "#9aa3b3", "group": "Metamorphic rocks", "m": "||h6"},
+  gneiss: {"name": "Gneiss", "color": "#bcbddc", "group": "Metamorphic rocks"},
+  phyllite: {"name": "Phyllite", "color": "#b3b0d6", "group": "Metamorphic rocks"},
+  amphibolite: {"name": "Amphibolite", "color": "#5e8c61", "group": "Metamorphic rocks"},
+  marble: {"name": "Marble", "color": "#eef2f5", "group": "Metamorphic rocks"},
+  quartzite: {"name": "Quartzite", "color": "#f0ead6", "group": "Metamorphic rocks"},
+  meta_andesite: {"name": "Meta-andesite", "color": "#b6cc9a", "group": "Metamorphic rocks", "m": "v||w"},
+  meta_dacite: {"name": "Meta-dacite", "color": "#e9c89c", "group": "Metamorphic rocks", "m": "caret||w"},
+  meta_gabbro: {"name": "Meta-gabbro", "color": "#4f8a55", "group": "Metamorphic rocks", "m": "x||w"},
+  meta_granite: {"name": "Meta-granite", "color": "#e89ab8", "group": "Metamorphic rocks", "m": "plus||w"},
+  metabasalt: {"name": "Metabasalt", "color": "#5f9a5c", "group": "Metamorphic rocks", "m": "vv||w"},
+  serpentinite: {"name": "Serpentinite", "color": "#7fa87a", "group": "Ultramafic rocks"},
+  dunite: {"name": "Dunite", "color": "#9cab4a", "group": "Ultramafic rocks", "m": "x|dot|"},
+  harzburgite: {"name": "Harzburgite", "color": "#7f8f3e", "group": "Ultramafic rocks", "m": "x|bar|"},
+  lherzolite: {"name": "Lherzolite", "color": "#8d9a4c", "group": "Ultramafic rocks", "m": "x|tick|"},
+  wehrlite: {"name": "Wehrlite", "color": "#768a45", "group": "Ultramafic rocks", "m": "x|dash|"},
+  peridotite: {"name": "Peridotite", "color": "#6f7f38", "group": "Ultramafic rocks", "m": "x|x|dots"},
+  ol_orthopyroxenite: {"name": "Olivine orthopyroxenite", "color": "#7a7a40", "group": "Ultramafic rocks", "m": "bar|dot|"},
+  ol_websterite: {"name": "Olivine websterite", "color": "#6e7445", "group": "Ultramafic rocks", "m": "bar|x|"},
+  ol_clinopyroxenite: {"name": "Olivine clinopyroxenite", "color": "#66704a", "group": "Ultramafic rocks", "m": "tick|dot|"},
+  orthopyroxenite: {"name": "Orthopyroxenite", "color": "#5f6a3a", "group": "Ultramafic rocks", "m": "bar||"},
+  websterite: {"name": "Websterite", "color": "#58643c", "group": "Ultramafic rocks", "m": "bar|tick|"},
+  clinopyroxenite: {"name": "Clinopyroxenite", "color": "#526038", "group": "Ultramafic rocks", "m": "tick||"},
+  pyroxenite: {"name": "Pyroxenite", "color": "#4f5a36", "group": "Ultramafic rocks", "m": "bar|bar|dd"},
+  hbl_peridotite: {"name": "Hornblende peridotite", "color": "#5a6b3c", "group": "Ultramafic rocks", "m": "x|phen|"},
+  hbl_pyroxenite: {"name": "Hornblende pyroxenite", "color": "#4b5a34", "group": "Ultramafic rocks", "m": "bar|phen|"},
+  ol_hornblendite: {"name": "Olivine hornblendite", "color": "#44523a", "group": "Ultramafic rocks", "m": "phen|dot|"},
+  px_hornblendite: {"name": "Pyroxene hornblendite", "color": "#3f4c34", "group": "Ultramafic rocks", "m": "phen|bar|"},
+  hornblendite: {"name": "Hornblendite", "color": "#36402e", "group": "Ultramafic rocks", "m": "phen||"},
+  komatiite: {"name": "Komatiite", "color": "#5d8c5a", "group": "Ultramafic rocks", "m": "v|x|"},
+  spinifex_komatiite: {"name": "Spinifex-textured komatiite", "color": "#4f7f50", "group": "Ultramafic rocks", "m": "star|v|"},
+  picrite: {"name": "Picrite", "color": "#56794a", "group": "Ultramafic rocks", "m": "x|v|"},
+  picrobasalt: {"name": "Picrobasalt", "color": "#477a45", "group": "Ultramafic rocks", "m": "vv|x|"},
+  meimechite: {"name": "Meimechite", "color": "#3f6440", "group": "Ultramafic rocks", "m": "vv|dot|"},
+  kimberlite: {"name": "Kimberlite", "color": "#4b3f5c", "group": "Ultramafic rocks", "m": "circ|x|"},
+  lamproite: {"name": "Lamproite", "color": "#5a4766", "group": "Ultramafic rocks", "m": "circ|bar|"},
+  um_lamprophyre: {"name": "Ultramafic lamprophyre", "color": "#463a4e", "group": "Ultramafic rocks", "m": "x|circ|"},
+  ultramafic_intrusive: {"name": "Ultramafic", "color": "#4a5d23", "group": "Ultramafic rocks"},
+  cover: {"name": "Alluvium / cover", "color": "#f3eecb", "group": "Cover"},
+  soil: {"name": "Soil", "color": "#c9a97a", "group": "Cover", "m": "dot|odot|"},
+  laterite: {"name": "Laterite", "color": "#c0703a", "group": "Cover"},
+  limonite: {"name": "Limonite", "color": "#c8883a", "group": "Cover", "m": "bigdot|dot|"},
+  saprolite: {"name": "Saprolite", "color": "#e3c9a0", "group": "Cover", "m": "dot||w"},
+  saprock: {"name": "Saprock", "color": "#d6bf99", "group": "Cover", "m": "tri|dot|w"},
+  fill: {"name": "Fill / backfill", "color": "#cfc9c0", "group": "Cover", "m": "||xh"},
+  void: {"name": "Void / cavity", "color": "#ffffff", "group": "Cover", "m": "x||"},
+  ore: {"name": "Ore", "color": "#7b2cbf", "group": "Ore and alteration"},
+  sulphide: {"name": "Massive sulfide", "color": "#111111", "group": "Ore and alteration"},
+  stringer: {"name": "Stringer / disseminated sulfide", "color": "#9a8f3d", "group": "Ore and alteration"},
+  gossan: {"name": "Gossan", "color": "#b5651d", "group": "Ore and alteration"},
+  iron_formation: {"name": "Iron formation / magnetite", "color": "#6d4c41", "group": "Ore and alteration"},
+  argillic: {"name": "Argillic / clay alteration", "color": "#efe3c8", "group": "Ore and alteration"},
+  plain: {"name": "Plain", "color": "#e6e6e6", "group": "Other"},
+  evaporite: {"name": "Evaporite / salt", "color": "#f1f4f8", "group": "Other"},
+  coal: {"name": "Coal", "color": "#3b3b3b", "group": "Other"},
+  water: {"name": "Water", "color": "#9fd3f0", "group": "Other"},
+};
+
+// pattern from a spec "A|B|bg": symbol A at two tile slots, symbol B at the other two ("-" none, empty = A), then
+// background lines; "=key" borrows another pattern's motif. Family symbols: + felsic plutonic, x mafic, bars
+// alkali feldspar / pyroxene, v and ^ volcanic, phenocryst blocks, clasts, garnet diamonds, carbonate rhombs.
+function genMotif(m, k) {
+  if (m[0] === "=") return motif(m.slice(1), k);
+  const L = (x1,y1,x2,y2,w=1) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${k}" stroke-width="${w}"/>`;
+  const C = (x,y,r,f="none") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${f==="none"?k:"none"}" stroke-width="0.9"/>`;
+  const P = (d,w=1) => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}"/>`;
+  const sym = (n, x, y) => {
+    switch (n) {
+      case "plus": return L(x-3,y,x+3,y)+L(x,y-3,x,y+3);
+      case "x": return L(x-2.5,y-2.5,x+2.5,y+2.5)+L(x+2.5,y-2.5,x-2.5,y+2.5);
+      case "v": return P(`M${x-3} ${y-2.5}L${x} ${y+2.5}L${x+3} ${y-2.5}`);
+      case "caret": return P(`M${x-3} ${y+2.5}L${x} ${y-2.5}L${x+3} ${y+2.5}`);
+      case "vv": return P(`M${x-4} ${y-2}L${x-2} ${y+2}L${x} ${y-2}L${x+2} ${y+2}L${x+4} ${y-2}`);
+      case "dot": return C(x,y,1,k);
+      case "bigdot": return C(x,y,1.9,k);
+      case "odot": return C(x,y,1.5);
+      case "circ": return C(x,y,3);
+      case "tri": return P(`M${x-3} ${y+2.5}L${x+3} ${y+2}L${x+0.5} ${y-3}Z`);
+      case "tri2": return P(`M${x-3} ${y-2}L${x+3} ${y-3}L${x+1} ${y+3}Z`);
+      case "osq": return `<rect x="${x-2.5}" y="${y-2.5}" width="5" height="5" fill="none" stroke="${k}" stroke-width="0.9"/>`;
+      case "dia": return P(`M${x} ${y-3}L${x+3} ${y}L${x} ${y+3}L${x-3} ${y}Z`);
+      case "rh": return P(`M${x-4} ${y+2}L${x-1} ${y-2}L${x+4} ${y-2}L${x+1} ${y+2}Z`);
+      case "bar": return L(x-3,y,x+3,y,1.8);
+      case "dash": return L(x-4,y,x+4,y);
+      case "tick": return L(x,y-3,x,y+3);
+      case "lens": return P(`M${x-4} ${y}Q${x} ${y-2.2} ${x+4} ${y}Q${x} ${y+2.2} ${x-4} ${y}Z`);
+      case "phen": return `<rect x="${x-2.6}" y="${y-1.3}" width="5.2" height="2.6" fill="${k}"/>`;
+      case "arc": return P(`M${x-4.5} ${y+2.5}Q${x} ${y-5} ${x+4.5} ${y+2.5}`);
+      case "star": return L(x-3,y,x+3,y,0.7)+L(x,y-3,x,y+3,0.7)+L(x-2.2,y-2.2,x+2.2,y+2.2,0.7)+L(x+2.2,y-2.2,x-2.2,y+2.2,0.7);
+      case "wav": return P(`M${x-4} ${y}Q${x-2} ${y-2.2} ${x} ${y}T${x+4} ${y}`);
+      default: return "";
+    }
+  };
+  const bg = t => {
+    switch (t) {
+      case "h": return L(0,0,24,0,0.7)+L(0,12,24,12,0.7);
+      case "hh": return L(0,0,24,0,1.6)+L(0,12,24,12,0.6);
+      case "h6": return L(0,3,24,3,0.5)+L(0,9,24,9,0.5)+L(0,15,24,15,0.5)+L(0,21,24,21,0.5);
+      case "d": return L(0,24,24,0,0.7)+L(-12,12,12,-12,0.7)+L(12,36,36,12,0.7);
+      case "dd": return L(0,24,24,0,0.6)+L(0,12,12,0,0.6)+L(12,24,24,12,0.6);
+      case "xh": return L(0,24,24,0,0.6)+L(0,0,24,24,0.6);
+      case "w": return P("M0 3 Q3 1 6 3 T12 3 T18 3 T24 3",0.6)+P("M0 15 Q3 13 6 15 T12 15 T18 15 T24 15",0.6);
+      case "ww": return [3,9,15,21].map(y => P(`M0 ${y} Q3 ${y-1.6} 6 ${y} T12 ${y} T18 ${y} T24 ${y}`,0.6)).join("");
+      case "brick": return L(0,0,24,0,0.8)+L(0,12,24,12,0.8)+L(6,0,6,12,0.8)+L(18,12,18,24,0.8);
+      case "dots": return C(12,3,0.6,k)+C(3,12,0.6,k)+C(21,12,0.6,k)+C(12,21,0.6,k);
+      default: return "";
+    }
+  };
+  const [A = "", B = "", BG = ""] = m.split("|"), b = B === "" ? A : B;
+  let out = BG.split(",").filter(Boolean).map(bg).join("");
+  if (A && A !== "-") out += sym(A, 6, 6) + sym(A, 18, 18);
+  if (b && b !== "-") out += sym(b, 18, 6) + sym(b, 6, 18);
+  return out;
+}
+// motif drawn on top of the colour; tile 24 x 24; ink colour k
+function motif(key, k) {
+  if (PATTERNS[key]?.m) return genMotif(PATTERNS[key].m, k);
+  const L = (x1,y1,x2,y2,w=1) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${k}" stroke-width="${w}"/>`;
+  const C = (x,y,r,f="none") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${f==="none"?k:"none"}" stroke-width="0.9"/>`;
+  const P = (d,w=1) => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w}"/>`;
+  switch (key) {
+    case "cover": return C(5,6,1.1,k)+C(16,4,0.9,k)+C(11,15,2.2)+C(20,19,1,k)+C(3,19,0.9,k);
+    case "sandstone": return C(4,4,1,k)+C(14,8,1,k)+C(8,14,1,k)+C(19,17,1,k)+C(2,20,1,k)+C(21,2,1,k);
+    case "conglomerate": return C(6,6,3.2)+C(18,15,3.8)+C(5,19,1,k)+C(16,4,1,k);
+    case "breccia": return P("M3 3 L9 5 L6 10 Z")+P("M14 12 L21 14 L17 20 Z")+P("M2 15 L6 17 L3 21 Z");
+    // chaotic: angular clasts of mixed size, rotated every way, floating in matrix (matrix dots)
+    case "breccia_chaotic": return P("M1 2 L8 1 L9 7 L3 9 Z")+P("M13 3 L17 6 L12 8 Z")+P("M16 12 L23 11 L22 19 L15 17 Z")+P("M3 14 L7 13 L8 18 L2 20 Z")+P("M10 20 L13 22 L9 23 Z")+C(11,12,0.6,k)+C(20,4,0.6,k)+C(14,16,0.5,k)+C(5,11,0.5,k);
+    // mosaic: close-packed clasts that still fit together (jigsaw), thin gaps between them
+    case "breccia_mosaic": return P("M1 1 L10 1 L9 9 L1 10 Z",0.9)+P("M12 1 L23 2 L22 10 L11 9 Z",0.9)+P("M1 12 L9 11 L11 22 L2 23 Z",0.9)+P("M12 11 L22 12 L23 23 L13 22 Z",0.9);
+    // crackle: rock cut by a web of thin fractures, fragments barely moved
+    case "breccia_crackle": return P("M0 7 L6 9 L11 5 L17 8 L24 6",0.6)+P("M0 18 L5 16 L12 19 L18 15 L24 18",0.6)+P("M6 9 L7 16",0.6)+P("M17 8 L18 15",0.6)+P("M11 5 L12 0",0.6)+P("M12 19 L11 24",0.6);
+    case "shale": return L(2,6,10,6)+L(14,6,22,6)+L(8,18,16,18)+L(-4,18,4,18)+L(20,18,28,18);
+    case "siltstone": return L(2,6,10,6)+L(14,6,22,6)+C(6,18,1,k)+C(18,18,1,k);
+    case "marl": return L(2,6,10,6)+L(14,6,22,6)+L(0,12,24,12,0.6)+L(8,18,16,18)+L(-4,18,4,18)+L(20,18,28,18)+L(0,0,24,0,0.6);
+    case "limestone": return L(0,0,24,0)+L(0,12,24,12)+L(6,0,6,12)+L(18,12,18,24);
+    case "dolomite": return L(0,0,24,0)+L(0,12,24,12)+L(6,0,6,12)+L(18,12,18,24)+L(9,10,15,2,0.8)+L(21,22,27,14,0.8)+L(-3,22,3,14,0.8);
+    case "chert": return L(0,4,24,4)+L(0,10,24,10,2)+L(0,16,24,16)+L(0,22,24,22,2);
+    case "evaporite": return L(0,0,24,0,0.8)+L(0,6,24,6,0.8)+L(0,12,24,12,0.8)+L(0,18,24,18,0.8)+L(0,0,0,24,0.8)+L(6,0,6,24,0.8)+L(12,0,12,24,0.8)+L(18,0,18,24,0.8);
+    case "coal": return L(0,6,24,6,0.6).replace(k,"#888")+L(0,18,24,18,0.6).replace(k,"#888");
+    case "felsic_volcanic": return P("M3 10 L6 4 L9 10")+P("M15 22 L18 16 L21 22");
+    case "intermediate_volcanic": return P("M3 4 L6 10 L9 4")+P("M15 16 L18 22 L21 16")+C(18,6,1,k);
+    case "mafic_volcanic": return P("M3 4 L6 10 L9 4")+P("M15 16 L18 22 L21 16")+P("M15 4 L18 10 L21 4")+P("M3 16 L6 22 L9 16");
+    case "volcaniclastic": return P("M3 10 L6 4 L9 10 Z")+P("M15 22 L18 16 L21 22")+C(17,6,1,k)+C(5,18,1,k);
+    case "volcanic_unknown": return P("M3 4 L6 10 L9 4")+P("M15 16 L18 22 L21 16");
+    case "schist": return P("M0 6 Q3 3 6 6 T12 6 T18 6 T24 6")+P("M0 18 Q3 15 6 18 T12 18 T18 18 T24 18");
+    case "phyllite": return P("M0 5 Q6 3 12 5 T24 5",0.8)+P("M0 12 Q6 10 12 12 T24 12",0.8)+P("M0 19 Q6 17 12 19 T24 19",0.8);
+    case "gneiss": return P("M0 6 Q3 3 6 6 T12 6 T18 6 T24 6")+L(2,14,10,14,2)+L(14,20,22,20,2);
+    case "marble": return L(0,0,24,0,0.7)+L(0,12,24,12,0.7)+L(12,0,12,12,0.7)+L(0,12,0,24,0.7);
+    case "felsic_intrusive": return L(6,3,6,9)+L(3,6,9,6)+L(18,15,18,21)+L(15,18,21,18);
+    case "mafic_intrusive": return L(3,3,9,9)+L(9,3,3,9)+L(15,15,21,21)+L(21,15,15,21);
+    case "ultramafic_intrusive": return L(2,2,7,7)+L(7,2,2,7)+L(14,2,19,7)+L(19,2,14,7)+L(8,14,13,19)+L(13,14,8,19)+L(20,14,25,19)+L(25,14,20,19);
+    case "other_intrusive": return L(6,3,6,9)+L(3,6,9,6)+L(15,15,21,21)+L(21,15,15,21);
+    case "porphyry": return L(6,3,6,9)+L(3,6,9,6)+`<rect x="15" y="15" width="5" height="3" fill="${k}"/>`+`<rect x="3" y="17" width="3" height="4" fill="none" stroke="${k}" stroke-width="0.8"/>`;
+    case "vein": return L(0,24,24,0,1.2);
+    case "quartz_vein": return L(0,24,24,0,0.6);
+    case "ore": return P("M6 2 L10 6 L6 10 L2 6 Z")+P("M18 14 L22 18 L18 22 L14 18 Z");
+    case "stringer": return L(2,22,10,14,0.9)+L(14,10,22,2,0.9)+C(6,6,1.1,k)+C(18,18,1.1,k)+C(12,12,0.8,k);
+    case "rhyolite": return P("M3 10 L6 4 L9 10")+P("M15 22 L18 16 L21 22")+L(0,12,24,12,0.5);
+    case "andesite": return P("M3 4 L6 10 L9 4")+L(14,19,22,19)+L(18,15,18,23);
+    case "basalt": return P("M3 4 L6 10 L9 4")+P("M15 16 L18 22 L21 16")+P("M15 4 L18 10 L21 4")+P("M3 16 L6 22 L9 16");
+    case "tuff": return P("M3 10 L6 4 L9 10")+C(16,6,1,k)+C(20,10,0.8,k)+C(6,18,1,k)+C(14,19,0.8,k)+C(20,20,1,k);
+    case "quartzite": return C(4,4,0.8,k)+C(12,6,0.8,k)+C(20,4,0.8,k)+C(8,14,0.8,k)+C(16,14,0.8,k)+L(0,20,24,20,0.6);
+    case "amphibolite": return L(2,6,10,4,1.4)+L(14,10,22,8,1.4)+L(4,18,12,16,1.4)+L(16,22,22,20,1.4);
+    case "hornfels": return L(3,4,7,4)+L(12,9,16,9)+L(18,3,22,3)+L(4,16,8,16)+L(13,20,17,20)+L(19,14,23,14);
+    case "mylonite": return P("M0 5 Q6 2 12 5 T24 5",0.7)+P("M0 10 Q6 7 12 10 T24 10",0.7)+P("M0 15 Q6 12 12 15 T24 15",0.7)+P("M0 20 Q6 17 12 20 T24 20",0.7);
+    case "granodiorite": return L(6,3,6,9)+L(3,6,9,6)+L(15,15,21,21)+L(21,15,15,21)+L(18,3,18,9);
+    case "diorite": return L(3,3,9,9)+L(9,3,3,9)+L(18,15,18,21)+L(15,18,21,18);
+    case "dolerite": return L(3,3,9,9)+L(9,3,3,9)+L(15,15,21,21)+L(21,15,15,21)+C(18,6,1,k)+C(6,18,1,k);
+    case "serpentinite": return P("M0 6 Q3 3 6 6 T12 6",0.8)+L(14,14,20,20)+L(20,14,14,20)+P("M12 20 Q15 17 18 20 T24 20",0.8);
+    case "pegmatite": return L(4,2,4,10,1.6)+L(0,6,8,6,1.6)+L(16,14,16,22,1.6)+L(12,18,20,18,1.6);
+    case "skarn": return `<rect x="3" y="3" width="5" height="5" fill="none" stroke="${k}" stroke-width="0.9"/><rect x="15" y="15" width="5" height="5" fill="none" stroke="${k}" stroke-width="0.9"/>`+C(18,6,1,k)+C(6,18,1,k);
+    case "silicified": return L(0,4,4,0,0.7)+L(0,12,12,0,0.7)+L(0,20,20,0,0.7)+L(4,24,24,4,0.7)+L(12,24,24,12,0.7)+L(20,24,24,20,0.7);
+    case "argillic": return C(5,5,2)+C(17,9,2)+C(9,18,2)+C(21,21,1,k);
+    case "iron_formation": return L(0,4,24,4,1.6)+L(0,10,24,10,0.6)+L(0,16,24,16,1.6)+L(0,22,24,22,0.6);
+    case "laterite": return C(5,5,2.2,k)+C(16,8,1.6,k)+C(9,17,2,k)+C(20,19,1.4,k);
+    case "sulphide": return C(4,4,1.6,k)+C(14,6,1.6,k)+C(8,14,1.6,k)+C(19,17,1.6,k)+C(2,20,1.6,k)+C(21,2,1.6,k)+C(12,21,1.6,k);
+    case "gossan": return C(6,6,2,k)+C(18,18,2,k)+L(14,4,20,10)+L(2,16,8,22);
+    case "water": return P("M0 8 Q3 6 6 8 T12 8 T18 8 T24 8",0.7).replace(k,"#3a7ca5")+P("M0 18 Q3 16 6 18 T12 18 T18 18 T24 18",0.7).replace(k,"#3a7ca5");
+    default: return "";
+  }
+}
+
+// ------------------------------------------------------------------ state
+let doc, sel = null, tool = "select", drawing = null, drag = null, hist = [], redoStack = [], fillPattern = "sandstone";
+let S = 1, VE = 1, zoom = 1, lastMouse = null, snapMark = null, cropBox = null, dirty = false;
+const ML = 72, MT = 52, MR = 240, MB = 62, FAR = 30000, SNAP = 9;
+const svg = document.getElementById("svg"), stage = document.getElementById("stage");
+const GEO = ["horizon", "body", "line"];                        // objects that faults cut and shift
+const LINEAR = ["horizon", "line", "fault", "surface", "hole"];
+const KIND = {horizon:"layer", body:"body", line:"line", fault:"fault", surface:"topography", hole:"drill hole"};
+const CYCLE = ["shale", "limestone", "sandstone", "felsic_volcanic", "mafic_volcanic", "schist", "conglomerate", "dolomite"];
+let nextPat = 0;
+
+function blankDoc() {
+  return {id: uid(), title: "Cross-section A - A'", frame: {x0: 0, x1: 1000, z0: 0, z1: 500}, ve: 1, labels: ["A", "A'"],
+          objects: [{id: uid(), kind: "surface", name: "Topography", pts: [[0, 420], [250, 440], [500, 400], [750, 450], [1000, 430]], smooth: true}]};
+}
+function uid() { return "o" + Math.random().toString(36).slice(2, 9); }
+function toast(msg, ms = 2600) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), ms); }
+function snapshot() { hist.push(JSON.stringify(doc)); if (hist.length > 300) hist.shift(); redoStack = []; dirty = true; }
+function autosave() { try { localStorage.setItem("exploregeo-section:" + doc.id, JSON.stringify({t: Date.now(), doc})); localStorage.setItem("exploregeo-section:last", doc.id); } catch (e) {} }
+function normalize(d) {
+  d.id ??= uid(); d.objects ??= []; d.ve ??= 1; d.labels ??= ["A", "A'"]; d.title ??= "Cross-section";
+  for (const o of d.objects) { o.id ??= uid(); o.stage ??= 0; }
+  d.line ??= {a: null, b: null};                     // section position: ends (E, N), azimuth, dip of the section plane
+  d.line.dip ??= 90; d.line.toward ??= "r"; d.line.crs ??= "";
+  if (d.line.a && d.line.b) d.line.azimuth = secAzimuth(d.line);
+  d.legendOrder ??= [];
+  return d;
+}
+function load(d, keepHistory = false) {
+  doc = normalize(d);
+  sel = null; drawing = null; if (!keepHistory) { hist = []; redoStack = []; }
+  zoom = 1; render(); updateButtons();
+}
+function updateButtons() { document.getElementById("bUndo").disabled = !hist.length; document.getElementById("bRedo").disabled = !redoStack.length; }
+
+// ------------------------------------------------------------------ coordinates
+function fit() {
+  const f = doc.frame, w = Math.max(500, stage.clientWidth - 40 - ML - MR);
+  const h = Math.max(300, stage.clientHeight - 40 - MT - MB);
+  VE = Math.max(0.1, +doc.ve || 1);
+  const s = Math.min(w / (f.x1 - f.x0), h / ((f.z1 - f.z0) * VE));
+  S = Math.max(w / (f.x1 - f.x0) * 0.25, s) * zoom;         // long thin sections: fit width, scroll vertically if needed
+  if ((f.z1 - f.z0) * VE * S < 120 * zoom) S = w / (f.x1 - f.x0) * zoom;
+}
+const X = x => ML + (x - doc.frame.x0) * S;
+const Y = z => MT + (doc.frame.z1 - z) * S * VE;
+const XI = px => doc.frame.x0 + (px - ML) / S;
+const ZI = py => doc.frame.z1 - (py - MT) / (S * VE);
+const W = () => (doc.frame.x1 - doc.frame.x0) * S;
+const H = () => (doc.frame.z1 - doc.frame.z0) * S * VE;
+const px = p => [X(p[0]), Y(p[1])];
+const mt = p => [rnd(XI(p[0])), rnd(ZI(p[1]))];
+function rnd(v) { const r = Math.max(0.01, Math.pow(10, Math.floor(Math.log10(Math.max(1e-9, 0.25 / S))))); return Math.round(v / r) * r; }
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+const mul = (a, k) => [a[0] * k, a[1] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const unit = a => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+const f1 = v => (+v).toFixed(1);
+
+// Catmull-Rom spline through pixel points, as path segments after P[0] (no "M")
+function curve(P, smooth, closed) {
+  if (!smooth || P.length < 3) return P.slice(1).map(p => `L${f1(p[0])},${f1(p[1])}`).join("") + (closed ? "Z" : "");
+  const n = P.length, g = i => closed ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))];
+  let s = "";
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+    s += `C${f1(p1[0] + (p2[0] - p0[0]) / 6)},${f1(p1[1] + (p2[1] - p0[1]) / 6)} ${f1(p2[0] - (p3[0] - p1[0]) / 6)},${f1(p2[1] - (p3[1] - p1[1]) / 6)} ${f1(p2[0])},${f1(p2[1])}`;
+  }
+  return s + (closed ? "Z" : "");
+}
+function ordered(pts) { return pts.length && pts[0][0] > pts[pts.length - 1][0] ? pts.slice().reverse() : pts; }
+function openPath(pts, smooth) { const P = pts.map(px); return `M${f1(P[0][0])},${f1(P[0][1])}` + curve(P, smooth, false); }
+function ringPath(pts, smooth) { const P = pts.map(px); return `M${f1(P[0][0])},${f1(P[0][1])}` + curve(P, smooth, true); }
+function belowPath(o) {                         // area below a line, line extended flat to the far left/right
+  const P = ordered(o.pts).map(px), a = P[0], b = P[P.length - 1];
+  return `M${-FAR},${f1(a[1])}L${f1(a[0])},${f1(a[1])}` + curve(P, o.smooth, false) + `L${FAR},${f1(b[1])}L${FAR},${FAR}L${-FAR},${FAR}Z`;
+}
+function abovePath(o) {
+  const P = ordered(o.pts).map(px), a = P[0], b = P[P.length - 1];
+  return `M${-FAR},${f1(a[1])}L${f1(a[0])},${f1(a[1])}` + curve(P, o.smooth, false) + `L${FAR},${f1(b[1])}L${FAR},${-FAR}L${-FAR},${-FAR}Z`;
+}
+function bodyPath(o) { return [o.pts, ...(o.holes || [])].map(r => ringPath(r, o.smooth && !o.holes?.length)).join(""); }
+
+// hanging wall / footwall regions and displacement of a fault (pixel space)
+function relSlip(o) { return (+o.throw || 0) * (o.type === "normal" ? -1 : 1); }   // + = hanging wall up relative to footwall
+function faultGeom(o) {
+  const p = o.pts, a = p[0], b = p[p.length - 1];
+  let bot = a, top = b; if (b[1] < a[1]) { bot = b; top = a; }
+  const um = [top[0] - bot[0], top[1] - bot[1]], len = Math.hypot(um[0], um[1]) || 1, u = [um[0] / len, um[1] / len];
+  const P = sampleCurve(p.map(px), o.smooth, false), A = P[0], B = P[P.length - 1];
+  const lenPx = P.reduce((t, q, i) => i ? t + Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]) : 0, 0);
+  const cf0 = P.length >= 3 ? fitCircle(P) : null;
+  const circ = cf0 && cf0.r < 12 * lenPx && cf0.rms < 0.04 * lenPx ? cf0 : null;
+  // beyond its ends the cut continues along the fault's own curve (out of the frame), so a block turning on a
+  // curved fault stays against the cut everywhere instead of opening a gap past the fault tip
+  const rotate = o.motion === "rotate" && !!circ;        // default: the block slides straight (no rotation)
+  const arcExt = (from, nxt) => {
+    if (!rotate) return [];
+    const [cx, cy] = circ.c, r = circ.r; let a = Math.atan2(from[1] - cy, from[0] - cx);
+    let d = Math.atan2(nxt[1] - cy, nxt[0] - cx) - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+    const st = -Math.sign(d) * Math.PI / 90, out = [];
+    for (let k = 1; k <= 60; k++) { a += st; const q = [cx + r * Math.cos(a), cy + r * Math.sin(a)]; out.push(q);
+      if (q[0] < ML - 60 || q[0] > ML + W() + 60 || q[1] < MT - 60 || q[1] > MT + H() + 60) break; }
+    return out;
+  };
+  const full = [...arcExt(A, P[1]).reverse(), ...P, ...arcExt(B, P[P.length - 2])];
+  const e0 = unit(sub(full[0], full[1])), e1 = unit(sub(full[full.length - 1], full[full.length - 2]));
+  const ext = [add(full[0], mul(e0, FAR)), ...full, add(full[full.length - 1], mul(e1, FAR))];
+  const ch = unit(sub(B, A)), nrm = [-ch[1], ch[0]];
+  const mid = mul(add(A, B), 0.5), test = Math.abs(um[0]) < 1e-6 ? add(mid, [10, 0]) : add(mid, [0, -10]);
+  const hwSign = Math.sign(dot(sub(test, mid), nrm)) || 1;
+  const region = sg => {
+    const n = mul(nrm, sg * FAR * 2), q = ext, l = q[q.length - 1];
+    return "M" + q.map(v => f1(v[0]) + "," + f1(v[1])).join("L") + `L${f1(l[0] + n[0])},${f1(l[1] + n[1])}L${f1(q[0][0] + n[0])},${f1(q[0][1] + n[1])}Z`;
+  };
+  const poly = sg => { const n = mul(nrm, sg * FAR * 2); return [...ext, add(ext[ext.length - 1], n), add(ext[0], n)]; };
+  const hwPoly = poly(hwSign), fwPoly = poly(-hwSign);
+  const mov = o.moving === "fw" ? "fw" : "hw", disp = mov === "hw" ? relSlip(o) : -relSlip(o);   // the block that moves
+  let M = [1, 0, 0, 1, u[0] * disp * S, -u[1] * disp * S * VE], curved = false;            // straight fault: slide
+  let stepM = f => [1, 0, 0, 1, M[4] * f, M[5] * f];
+  const lenM = p.reduce((t, q, i) => i ? t + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0) || 1;
+  const cf = disp && rotate ? circ : null;
+  // curved fault, default motion: the moving block stays on the fault (vertical simple shear) - every column moves
+  // by the heave and keeps its base on the fault, so no void opens at a bend and the block does not rotate.
+  // Piecewise-linear in x (one sheared strip per piece), so the warp is continuous with no steps.
+  let shear = null;
+  const dev = Math.max(...P.map(q => Math.abs(dot(sub(q, A), nrm)))), bent = dev > 1.5;
+  if (disp && !rotate && o.motion !== "rigid") {
+    const sg = Math.sign(ext[ext.length - 1][0] - ext[0][0]);
+    const mono = sg !== 0 && ext.every((q, i) => !i || (q[0] - ext[i - 1][0]) * sg > 1e-6);
+    if (mono && bent) {
+      const F = sg > 0 ? ext : ext.slice().reverse();
+      const fy = x => { let lo = 0, hi = F.length - 1;
+        if (x <= F[0][0]) return F[0][1]; if (x >= F[hi][0]) return F[hi][1];
+        while (hi - lo > 1) { const m = (lo + hi) >> 1; if (F[m][0] <= x) lo = m; else hi = m; }
+        const t = (x - F[lo][0]) / (F[hi][0] - F[lo][0]); return F[lo][1] + t * (F[hi][1] - F[lo][1]); };
+      // exact: x moves by the heave, z by the fault-height difference; dz is linear between the breakpoints bx
+      const hx = M[4], dz = x => fy(x + hx) - fy(x);
+      const bx = [...new Set([...F.map(q => q[0]), ...F.map(q => q[0] - hx)])].sort((a, b) => a - b);
+      shear = {hx, dz, bx, map: q => [q[0] + hx, q[1] + dz(q[0])], unmap: q => { const x = q[0] - hx; return [x, q[1] - dz(x)]; }};
+      curved = true;
+    }
+  }
+  if (cf) {                                                                                  // curved fault: rotate
+    const topP = P[0][1] < P[P.length - 1][1] ? P[0] : P[P.length - 1], botP = topP === P[0] ? P[P.length - 1] : P[0];
+    let dA = Math.atan2(topP[1] - cf.c[1], topP[0] - cf.c[0]) - Math.atan2(botP[1] - cf.c[1], botP[0] - cf.c[0]);
+    while (dA > Math.PI) dA -= 2 * Math.PI; while (dA < -Math.PI) dA += 2 * Math.PI;
+    const th = Math.sign(dA) * (disp * lenPx / lenM) / cf.r, cs = Math.cos(th), sn = Math.sin(th), [cx, cy] = cf.c;
+    M = [cs, sn, -sn, cs, cx - cs * cx + sn * cy, cy - sn * cx - cs * cy]; curved = true;
+    stepM = f => { const c2 = Math.cos(th * f), s2 = Math.sin(th * f); return [c2, s2, -s2, c2, cx - c2 * cx + s2 * cy, cy - s2 * cx - c2 * cy]; };
+  }
+  return {hw: region(hwSign), fw: region(-hwSign), hwPoly, fwPoly, mov, movPoly: mov === "hw" ? hwPoly : fwPoly, u, M, curved, stepM, shear,
+          ext, mdir: mul(nrm, mov === "hw" ? hwSign : -hwSign), bent,
+          map: q => shear ? shear.map(q) : applyM(M, q), unmap: q => shear ? shear.unmap(q) : applyM(invM(M), q),
+          active: !!disp, d: [M[4], M[5]]};
+}
+const applyM = (M, q) => [M[0] * q[0] + M[2] * q[1] + M[4], M[1] * q[0] + M[3] * q[1] + M[5]];
+function invM(M) { const det = M[0] * M[3] - M[1] * M[2] || 1, a = M[3] / det, b = -M[1] / det, c = -M[2] / det, d = M[0] / det;
+  return [a, b, c, d, -(a * M[4] + c * M[5]), -(b * M[4] + d * M[5])]; }
+function fitCircle(P) {                                   // least-squares circle through the fault trace (pixel space)
+  const n = P.length, mx = P.reduce((t, q) => t + q[0], 0) / n, my = P.reduce((t, q) => t + q[1], 0) / n;
+  let a11 = 0, a12 = 0, a13 = 0, a22 = 0, a23 = 0, b1 = 0, b2 = 0, b3 = 0;
+  for (const q of P) { const x = q[0] - mx, y = q[1] - my, z = x * x + y * y; a11 += x * x; a12 += x * y; a13 += x; a22 += y * y; a23 += y; b1 -= x * z; b2 -= y * z; b3 -= z; }
+  const A = [[a11, a12, a13], [a12, a22, a23], [a13, a23, n]], B = [b1, b2, b3];
+  const det3 = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D = det3(A); if (Math.abs(D) < 1e-9) return null;
+  const col = k => A.map((r, i) => r.map((v, j) => j === k ? B[i] : v));
+  const [Dx, Ey, F] = [0, 1, 2].map(k => det3(col(k)) / D);
+  const cx = -Dx / 2, cy = -Ey / 2, r2 = cx * cx + cy * cy - F; if (!(r2 > 0)) return null;
+  const r = Math.sqrt(r2), rms = Math.sqrt(P.reduce((t, q) => t + (Math.hypot(q[0] - mx - cx, q[1] - my - cy) - r) ** 2, 0) / n);
+  return {c: [cx + mx, cy + my], r, rms};
+}
+// dense points along the drawn curve (Catmull-Rom as in curve()), pixel space
+function sampleCurve(P, smooth, closed) {
+  if (!smooth || P.length < 3) return closed ? P.concat([P[0]]) : P.slice();
+  const n = P.length, g = i => closed ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))], out = [P[0]];
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2);
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    const m = Math.max(2, Math.min(200, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 5)));
+    for (let j = 1; j <= m; j++) { const t = j / m, A = (1 - t) ** 3, B = 3 * (1 - t) ** 2 * t, C = 3 * (1 - t) * t * t, D = t ** 3;
+      out.push([A * p1[0] + B * c1[0] + C * c2[0] + D * p2[0], A * p1[1] + B * c1[1] + C * c2[1] + D * p2[1]]); }
+  }
+  return out;
+}
+// where a point of an object drawn at stage s shows after the later faults (fwd), and back (inv); pixel space
+let FG = [];
+function stageOf(o) { return GEO.includes(o.kind) ? Math.min(o.stage || 0, FG.length) : FG.length; }
+function fwd(p, s) { for (let i = s; i < FG.length; i++) if (FG[i].active && inPoly(p, FG[i].movPoly)) p = FG[i].map(p); return p; }
+function inv(p, s) { for (let i = FG.length - 1; i >= s; i--) if (FG[i].active) { const q = FG[i].unmap(p); if (inPoly(q, FG[i].movPoly)) p = q; } return p; }
+function shown(o, ring) { const s = stageOf(o); return (ring || o.pts).map(q => fwd(px(q), s)); }
+
+// ------------------------------------------------------------------ fault engine
+/* Every shape is cut along each later fault and its moving part is moved point by point here, so each object is
+   drawn once as plain paths however many faults there are (no nested copies or clip paths - fast, and the SVG
+   export holds clean shapes). Pixel space. */
+const I6 = [1, 0, 0, 1, 0, 0];
+const mulM = (A, B) => [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3],
+                        A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];   // A after B
+function cutterOf(fg) {
+  if (fg._ct) return fg._ct;
+  const E = fg.ext, n = E.length, BIG = 1e6;
+  const C = [add(E[0], mul(unit(sub(E[0], E[1])), BIG)), ...E, add(E[n - 1], mul(unit(sub(E[n - 1], E[n - 2])), BIG))];
+  const off = mul(fg.mdir, 4 * BIG), SP = [...C, add(C[C.length - 1], off), add(C[0], off)];   // the moving side
+  const BK = 16, bk = new Map(), wide = [];                                    // edges bucketed by y: fast inside test
+  for (let i = 0, j = SP.length - 1; i < SP.length; j = i++) {
+    const a = SP[j], b = SP[i], lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]);
+    if (hi - lo > 4000) { wide.push([a, b]); continue; }
+    for (let k = Math.floor(lo / BK); k <= Math.floor(hi / BK); k++) (bk.get(k) || bk.set(k, []).get(k)).push([a, b]);
+  }
+  const inside = p => {
+    let c = false; const y = p[1];
+    const t = e => { const a = e[0], b = e[1]; if ((a[1] > y) !== (b[1] > y) && p[0] < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; };
+    for (const e of wide) t(e); const L = bk.get(Math.floor(y / BK)); if (L) for (const e of L) t(e);
+    return c;
+  };
+  const cross = (p, q) => {                       // where edge p-q crosses the cut: point and position along the cut
+    const r = sub(q, p), x0 = Math.min(p[0], q[0]), x1 = Math.max(p[0], q[0]), y0 = Math.min(p[1], q[1]), y1 = Math.max(p[1], q[1]);
+    for (let i = 0; i < C.length - 1; i++) {
+      const a = C[i], b = C[i + 1];
+      if (Math.max(a[0], b[0]) < x0 || Math.min(a[0], b[0]) > x1 || Math.max(a[1], b[1]) < y0 || Math.min(a[1], b[1]) > y1) continue;
+      const s = sub(b, a), den = r[0] * s[1] - r[1] * s[0]; if (!den) continue;
+      const w = sub(a, p), t = (w[0] * s[1] - w[1] * s[0]) / den, u = (w[0] * r[1] - w[1] * r[0]) / den;
+      if (t >= -1e-9 && t <= 1 + 1e-9 && u >= -1e-9 && u <= 1 + 1e-9) return {p: add(p, mul(r, t)), t: i + Math.min(1, Math.max(0, u))};
+    }
+    let a = p, b = q; const sa = inside(p);                                    // fallback: bisection, then nearest position
+    for (let k = 0; k < 40; k++) { const m = mul(add(a, b), 0.5); if (inside(m) === sa) a = m; else b = m; }
+    const m = mul(add(a, b), 0.5); let bt = 0, bd = Infinity;
+    for (let i = 0; i < C.length - 1; i++) { const A = C[i], s = sub(C[i + 1], A), u = Math.max(0, Math.min(1, dot(sub(m, A), s) / (dot(s, s) || 1))), d = Math.hypot(...sub(m, add(A, mul(s, u)))); if (d < bd) { bd = d; bt = i + u; } }
+    return {p: m, t: bt};
+  };
+  const along = (t0, t1) => { const out = [];                                 // cut vertices strictly between two positions
+    if (t0 < t1) for (let i = Math.floor(t0) + 1; i <= Math.ceil(t1) - 1; i++) out.push(C[i]);
+    else for (let i = Math.ceil(t0) - 1; i >= Math.floor(t1) + 1; i--) out.push(C[i]);
+    return out; };
+  // a ring cut in two: each run of points on one side, closed back along the cut. With even-odd filling the loops of
+  // one side make exactly (ring AND side), also for rings with holes, since cutting distributes over even-odd.
+  const splitRing = R => {
+    const n = R.length, sd = R.map(inside), res = {m: [], f: []};
+    let st = -1; for (let i = 0; i < n; i++) if (sd[i] !== sd[(i + n - 1) % n]) { st = i; break; }
+    if (st < 0) { (sd[0] ? res.m : res.f).push(R); return res; }
+    const X = new Map(), cx = i => { if (!X.has(i)) X.set(i, cross(R[i], R[(i + 1) % n])); return X.get(i); };
+    let cur = null;
+    for (let k = 0; k < n; k++) {
+      const i = (st + k) % n, j = (i + 1) % n;
+      if (!cur) { const x = cx((i + n - 1) % n); cur = {s: sd[i], pts: [x.p, R[i]], ta: x.t}; } else cur.pts.push(R[i]);
+      if (sd[j] !== sd[i]) { const x = cx(i); cur.pts.push(x.p, ...along(x.t, cur.ta)); (cur.s ? res.m : res.f).push(cur.pts); cur = null; }
+    }
+    return res;
+  };
+  // the same cut, but each piece closed along the cut to its partner crossing: simple polygons (for CAD export)
+  const splitRingP = R => {
+    const n = R.length, sd = R.map(inside), res = {m: [], f: []};
+    let st = -1; for (let i = 0; i < n; i++) if (sd[i] !== sd[(i + n - 1) % n]) { st = i; break; }
+    if (st < 0) { (sd[0] ? res.m : res.f).push(R); return res; }
+    const X = new Map(), cx = i => { if (!X.has(i)) X.set(i, cross(R[i], R[(i + 1) % n])); return X.get(i); };
+    const ch = []; let cur = null;
+    for (let k = 0; k < n; k++) {
+      const i = (st + k) % n, j = (i + 1) % n;
+      if (!cur) { const x = cx((i + n - 1) % n); cur = {s: sd[i], pts: [x.p, R[i]], ta: x.t}; } else cur.pts.push(R[i]);
+      if (sd[j] !== sd[i]) { const x = cx(i); cur.pts.push(x.p); cur.tb = x.t; ch.push(cur); cur = null; }
+    }
+    const ts = [...new Set(ch.map(c => c.ta))].sort((a, b) => a - b), mate = new Map();
+    for (let k = 0; k + 1 < ts.length; k += 2) { mate.set(ts[k], ts[k + 1]); mate.set(ts[k + 1], ts[k]); }
+    for (const side of [true, false]) {
+      const cs = ch.filter(c => c.s === side), byStart = new Map(cs.map(c => [c.ta, c])), used = new Set();
+      for (const c0 of cs) {
+        if (used.has(c0)) continue;
+        const loop = []; let c = c0, guard = 0;
+        while (c && !used.has(c) && guard++ < 100000) {
+          used.add(c); loop.push(...c.pts);
+          const p = mate.get(c.tb); if (p === undefined) break;
+          loop.push(...along(c.tb, p)); c = byStart.get(p);
+        }
+        (side ? res.m : res.f).push(loop);
+      }
+    }
+    return res;
+  };
+  const splitLine = L => {
+    const sd = L.map(inside), res = {m: [], f: []}; let cur = [L[0]];
+    for (let i = 1; i < L.length; i++) {
+      if (sd[i] !== sd[i - 1]) { const x = cross(L[i - 1], L[i]); cur.push(x.p); (sd[i - 1] ? res.m : res.f).push(cur); cur = [x.p]; }
+      cur.push(L[i]);
+    }
+    (sd[L.length - 1] ? res.m : res.f).push(cur);
+    return res;
+  };
+  return (fg._ct = {inside, splitRing, splitRingP, splitLine});
+}
+// point-by-point move of the moving block; on a curved fault (vertical shear) points are added where the shear changes,
+// so straight edges bend exactly as the block does
+function moverOf(fg) {
+  const sh = fg.shear;
+  if (!sh) { const M = fg.M; return P => P.map(q => applyM(M, q)); }
+  const bx = sh.bx;
+  const first = v => { let lo = 0, hi = bx.length; while (lo < hi) { const m = (lo + hi) >> 1; if (bx[m] < v) lo = m + 1; else hi = m; } return lo; };
+  return (P, closed) => {
+    const out = [], n = P.length;
+    for (let i = 0; i < n; i++) {
+      const a = P[i]; out.push(sh.map(a));
+      const b = i + 1 < n ? P[i + 1] : closed ? P[0] : null;
+      if (!b || a[0] === b[0]) continue;
+      const lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]), add2 = [];
+      for (let k = first(lo + 1e-6); k < bx.length && bx[k] < hi - 1e-6; k++) { const t = (bx[k] - a[0]) / (b[0] - a[0]); add2.push(sh.map([bx[k], a[1] + t * (b[1] - a[1])])); }
+      if (a[0] > b[0]) add2.reverse();
+      out.push(...add2);
+    }
+    return out;
+  };
+}
+const liveFaults = (s, fgs) => fgs.map((f, i) => i >= s && f.active ? i : -1).filter(i => i >= 0);
+// filled shape (even-odd rings) through the faults after stage s -> pieces {rings, T}; T = the block's move, for patterns.
+// smear: rigid / rotating blocks on a bent fault leave a gap - it is filled with the block dragged part of the way.
+function faultPieces(rings, s, fgs, smear = true) {
+  let P = [{rings, T: I6}];
+  for (const i of liveFaults(s, fgs)) {
+    const fg = fgs[i], ct = cutterOf(fg), mv = moverOf(fg), out = [];
+    for (const pc of P) {
+      const m = [], f = [];
+      for (const R of pc.rings) { const r = ct.splitRing(R); m.push(...r.m); f.push(...r.f); }
+      if (f.length) out.push({rings: f, T: pc.T, smear: pc.smear});
+      if (!m.length) continue;
+      if (smear && !fg.shear && fg.bent)
+        for (let k = 1; k <= 7; k++) {
+          const A = fg.stepM(k / 8), rr = [];
+          for (const R of m) rr.push(...ct.splitRing(R.map(q => applyM(A, q))).m);
+          if (rr.length) out.push({rings: rr, T: mulM(A, pc.T), smear: true});
+        }
+      let A = fg.M;
+      if (fg.shear) { let x0 = Infinity, x1 = -Infinity; for (const R of m) for (const q of R) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; }
+        const cx = Math.max(ML, Math.min(ML + W(), (Math.max(x0, ML) + Math.min(x1, ML + W())) / 2)); A = [1, 0, 0, 1, fg.shear.hx, fg.shear.dz(cx)]; }
+      out.push({rings: m.map(R => mv(R, true)), T: mulM(A, pc.T), smear: pc.smear});
+    }
+    P = out;
+  }
+  return P;
+}
+function cutLines(lines, s, fgs) {                  // open polylines through the faults after stage s
+  let L = lines.filter(l => l.length >= 2);
+  for (const i of liveFaults(s, fgs)) {
+    const ct = cutterOf(fgs[i]), mv = moverOf(fgs[i]), out = [];
+    for (const l of L) { const r = ct.splitLine(l); out.push(...r.f, ...r.m.map(x => mv(x, false))); }
+    L = out;
+  }
+  return L;
+}
+function cutMarks(marks, s, fgs) {                  // small pattern marks (dots, circles) move with their anchor point
+  const li = liveFaults(s, fgs);
+  return marks.map(m => { let a = m.a; for (const i of li) if (cutterOf(fgs[i]).inside(a)) a = fgs[i].map(a); return {a, rest: m.rest}; });
+}
+function parseSub(d) {                              // subpaths of an M/L/Z path; ones with relative arcs are marks
+  const out = {lines: [], marks: []};
+  for (const sp of (d || "").split("M")) {
+    if (!sp) continue;
+    if (sp.includes("a")) { const m = sp.match(/^(-?[\d.]+),(-?[\d.]+)/); if (m) out.marks.push({a: [+m[1], +m[2]], rest: sp.slice(m[0].length)}); continue; }
+    const pts = sp.split(/[LZ]/).filter(Boolean).map(t => t.split(",").map(Number));
+    if (sp.includes("Z") && pts.length) pts.push(pts[0]);
+    if (pts.length >= 2) out.lines.push(pts);
+  }
+  return out;
+}
+function belowRing(P) { const a = P[0], b = P[P.length - 1]; return [[-FAR, a[1]], ...P, [FAR, b[1]], [FAR, FAR], [-FAR, FAR]]; }
+function bodyRings(o) { return [o.pts, ...(o.holes || [])].map(r => sampleCurve(r.map(px), o.smooth && !o.holes?.length, true).slice(0, -1)); }
+
+// ------------------------------------------------------------------ drawing
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+function patDef(id, key, color, scale = 1, angle = 0, T = null) {
+  const lum = (h => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ""); return m ? (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) : 255; })(color);
+  const k = lum < 95 ? "#e6e6e6" : key === "quartz_vein" ? "#888" : key === "vein" ? "#7a0000" : "#222", t = 24 * scale;
+  const tr = [T ? `matrix(${T.map(v => (+v).toFixed(5)).join(",")})` : "", angle ? `rotate(${-angle})` : ""].filter(Boolean).join(" ");
+  return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${t}" height="${t}"${tr ? ` patternTransform="${tr}"` : ""}>` +
+         `<g transform="scale(${scale})"><rect width="24" height="24" fill="${esc(color)}"/>${motif(key, k)}</g></pattern>`;
+}
+const visible = o => !o.hidden && o.pts && o.pts.length >= 2;
+
+/* Patterns that bend with the layer: rows of the motif run parallel to the layer's top contact (similar-fold style,
+   rows stacked vertically), so bricks, dashes and bedding follow folds like a hand-drawn section. */
+const FOLLOW = {limestone: "brick", dolomite: "brick", evaporite: "brick", marble: "brick", shale: "dash", marl: "dash", siltstone: "dashdot",
+                chert: "bed", coal: "bed", sandstone: "dot", cover: "dot", conglomerate: "circle", breccia: "tri", schist: "wave",
+                phyllite: "wave", gneiss: "wave", felsic_volcanic: "caret", volcaniclastic: "caret", intermediate_volcanic: "vee",
+                mafic_volcanic: "vee", volcanic_unknown: "vee"};
+const follows = o => (o.kind === "horizon" || o.kind === "body") && !!FOLLOW[o.pattern] && (o.follow ?? (o.kind === "horizon" || !!o.fill || !o.unit));
+function refCurve(o) {                        // the curve the pattern rows follow (pixel space, before faulting)
+  if (o.kind === "horizon") { const P = sampleCurve(ordered(o.pts).map(px), o.smooth, false); return [[-400, P[0][1]], ...P, [ML + W() + 400, P[P.length - 1][1]]]; }
+  const R = sampleCurve(o.pts.map(px), o.smooth && !o.holes?.length, true), xs = R.map(q => q[0]);
+  const x0 = Math.max(Math.min(...xs), ML - 60), x1 = Math.min(Math.max(...xs), ML + W() + 60), out = [];
+  for (let x = x0; x <= x1; x += 6) {                     // upper envelope of the outline
+    let y = Infinity;
+    for (let i = 0; i < R.length - 1; i++) { const a = R[i], b = R[i + 1]; if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) { const yy = a[1] + (x - a[0]) / (b[0] - a[0]) * (b[1] - a[1]); if (yy < y) y = yy; } }
+    if (isFinite(y)) out.push([x, y]);
+  }
+  return out;
+}
+function followSvg(o, raw = false) {
+  const type = FOLLOW[o.pattern], ref = refCurve(o);
+  if (!type || ref.length < 2) return raw ? {d: "", dots: "", ink: "#222", w: 0.9} : "";
+  const sc = o.scale || 1, sp = 12 * sc, g = 24 * sc;
+  const top = Math.min(...ref.map(q => q[1]));
+  const bottom = o.kind === "horizon" ? MT + H() + 30 : Math.min(MT + H() + 30, Math.max(...o.pts.map(px).map(q => q[1])));
+  const K = Math.max(1, Math.min(400, Math.ceil((bottom - top) / sp) + 1));
+  const arc = [0]; for (let i = 1; i < ref.length; i++) arc.push(arc[i - 1] + Math.hypot(ref[i][0] - ref[i - 1][0], ref[i][1] - ref[i - 1][1]));
+  const L = arc[arc.length - 1];
+  let seg = 1;
+  const at = s => {                                        // point and directions on the reference curve at arc length s
+    if (s < arc[seg - 1]) seg = 1;
+    while (seg < arc.length - 1 && arc[seg] < s) seg++;
+    const t0 = (s - arc[seg - 1]) / ((arc[seg] - arc[seg - 1]) || 1), a = ref[seg - 1], b = ref[seg], tg = unit(sub(b, a));
+    const n = tg[0] >= 0 ? [-tg[1], tg[0]] : [tg[1], -tg[0]];           // across the beds, pointing down the page
+    return {p: [a[0] + t0 * (b[0] - a[0]), a[1] + t0 * (b[1] - a[1])], t: tg[0] >= 0 ? tg : mul(tg, -1), n};
+  };
+  const P2 = q => `${f1(q[0])},${f1(q[1])}`;
+  const left = ML - 30, right = ML + W() + 30;
+  const rowLine = k => { let d = "", on = false; for (const q of ref) { if (q[0] < left - 400 || q[0] > right + 400) continue; d += (on ? "L" : "M") + P2([q[0], q[1] + k * sp]); on = true; } return d; };
+  let d = "", dots = "";
+  for (let k = 0; k < K; k++) {
+    const off = (k % 2) * g / 2;
+    if (type === "brick" || type === "bed") d += rowLine(k);
+    if (type === "wave") {
+      let w = "";
+      for (let i = 0; i < ref.length; i++) {
+        const a = ref[Math.max(0, i - 1)], b = ref[Math.min(ref.length - 1, i + 1)], t = unit(sub(b, a)), n = [-t[1], t[0]], A = 2 * sc * Math.sin(arc[i] / (g / 2) * Math.PI);
+        w += (i ? "L" : "M") + P2([ref[i][0] + n[0] * A, ref[i][1] + (k + 0.5) * sp + n[1] * A]);
+      }
+      d += w;
+    }
+    if (type === "brick" || type === "bed" || type === "wave") { if (type !== "brick") continue; }
+    for (let s0 = off; s0 < L; s0 += g) {
+      const {p: q0, t, n} = at(s0);
+      if (q0[0] < left || q0[0] > right) continue;
+      const q = [q0[0], q0[1] + k * sp], h = sp * Math.max(0.25, Math.abs(t[0])), c = [q[0], q[1] + sp / 2];
+      if (type === "brick") { d += `M${P2(q)}L${P2(add(q, mul(n, h)))}`;
+        if (o.pattern === "dolomite") d += `M${P2(add(add(q, mul(t, g * 0.25)), mul(n, h * 0.8)))}L${P2(add(add(q, mul(t, g * 0.45)), mul(n, h * 0.2)))}`; continue; }
+      if (type === "dash" || (type === "dashdot" && k % 2 === 0)) d += `M${P2(add(c, mul(t, -g * 0.17)))}L${P2(add(c, mul(t, g * 0.17)))}`;
+      if (type === "dashdot" && k % 2 === 1) dots += `M${f1(c[0] - 1)},${f1(c[1])}a1,1 0 1,0 2,0a1,1 0 1,0 -2,0`;
+      if (type === "dot") for (const fr of [0, 0.5]) { const e = add(add(c, mul(t, fr * g)), mul(n, (fr ? 0.2 : -0.15) * sp)); dots += `M${f1(e[0] - 0.9)},${f1(e[1])}a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0`; }
+      if (type === "circle") d += `M${f1(c[0] - 2.6 * sc)},${f1(c[1])}a${f1(2.6 * sc)},${f1(2.2 * sc)} 0 1,0 ${f1(5.2 * sc)},0a${f1(2.6 * sc)},${f1(2.2 * sc)} 0 1,0 ${f1(-5.2 * sc)},0`;
+      if (type === "tri") d += `M${P2(add(c, mul(t, -3 * sc)))}L${P2(add(c, mul(t, 3 * sc)))}L${P2(add(c, mul(n, -4 * sc)))}Z`;
+      if (type === "caret" || type === "vee") { const dir = type === "caret" ? -1 : 1;
+        d += `M${P2(add(add(c, mul(t, -3 * sc)), mul(n, -dir * 2.5 * sc)))}L${P2(add(c, mul(n, dir * 2.5 * sc)))}L${P2(add(add(c, mul(t, 3 * sc)), mul(n, -dir * 2.5 * sc)))}`; }
+    }
+  }
+  const ink = o.pattern === "coal" ? "#888" : "#222", w = o.pattern === "chert" ? 1.6 : 0.9;
+  if (raw) return {d, dots, ink, w};
+  return `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}"/>` + (dots ? `<path d="${dots}" fill="${ink}"/>` : "");
+}
+
+/* Build the whole drawing. linesOnly: every boundary in black on white, nothing outside the frame or above the
+   ground (used by Fill to find closed areas). */
+function buildSvg(linesOnly = false, upTo = null) {
+  const w = W(), h = H(), TW = ML + w + MR;
+  let objs = doc.objects.filter(visible);
+  if (linesOnly) objs = objs.filter(o => !o.fill);          // filled areas are not boundaries
+  let faults = objs.filter(o => o.kind === "fault");
+  if (upTo !== null) { faults = faults.slice(0, upTo); objs = objs.filter(o => o.kind !== "fault" || faults.includes(o)).filter(o => !GEO.includes(o.kind) || (o.stage || 0) <= upTo); }
+  const nf = faults.length;
+  const fgs = faults.map(faultGeom);
+  if (!linesOnly) FG = fgs;
+  const topo = objs.find(o => o.kind === "surface");
+  const holes = objs.filter(o => o.kind === "hole");
+  const geoAll = objs.filter(o => GEO.includes(o.kind));
+  const LW = linesOnly ? 2.6 : 1.3;
+  let defs = "";
+  if (!linesOnly) {
+    for (const o of geoAll) if (o.kind !== "line") defs += patDef("pat_" + o.id, o.pattern || "plain", o.color || "#ddd", o.scale || 1, o.angle || 0);
+    for (const o of holes) for (const [i, iv] of (o.intervals || []).entries()) defs += patDef(`pat_${o.id}_${i}`, iv.pattern || "plain", iv.color || PATTERNS[iv.pattern]?.color || "#ddd", 0.5);
+  }
+  const geoSvg = o => {
+    if (o.kind === "line") return `<path d="${openPath(o.pts, o.smooth)}" fill="none" stroke="#111" stroke-width="${linesOnly ? LW : (o.width || 1.3)}"${o.dash && !linesOnly ? ' stroke-dasharray="7 4"' : ""}/>`;
+    if (o.kind === "horizon") {
+      const line = `<path d="${openPath(ordered(o.pts), o.smooth)}" fill="none" stroke="#111" stroke-width="${LW}"/>`;
+      if (linesOnly) return line;
+      if (follows(o)) { defs += `<clipPath id="oc_${o.id}"><path d="${belowPath(o)}"/></clipPath>`;
+        return `<path d="${belowPath(o)}" fill="${esc(o.color || "#ddd")}"/><g clip-path="url(#oc_${o.id})">${followSvg(o)}</g>` + line; }
+      return `<path d="${belowPath(o)}" fill="url(#pat_${o.id})"/>` + line;
+    }
+    const d = bodyPath(o);
+    if (linesOnly) return `<path d="${d}" fill="#fff" fill-rule="evenodd" stroke="#111" stroke-width="${LW}"/>`;
+    if (follows(o)) { defs += `<clipPath id="oc_${o.id}"><path d="${d}" clip-rule="evenodd"/></clipPath>`;
+      return `<path d="${d}" fill="${esc(o.color || "#ddd")}" fill-rule="evenodd"/><g clip-path="url(#oc_${o.id})">${followSvg(o)}</g>` +
+             (o.fill ? "" : `<path d="${d}" fill="none" fill-rule="evenodd" stroke="#111" stroke-width="${LW}"/>`); }
+    return `<path d="${d}" fill="url(#pat_${o.id})" fill-rule="evenodd" stroke="${o.fill ? "none" : "#111"}" stroke-width="${LW}"/>`;
+  };
+  // stage s = objects drawn after the first s faults; each fault cuts and shifts everything of lower stage.
+  // A parallel strokes-only pipeline redraws contact lines on top of filled areas (Fill reaches under the lines).
+  const inStage = s => geoAll.filter(o => Math.min(o.stage || 0, nf) === s);
+  const strokeSvg = o => o.kind === "line" ? geoSvg(o) : o.kind === "horizon" ? `<path d="${openPath(ordered(o.pts), o.smooth)}" fill="none" stroke="#111" stroke-width="${LW}"/>`
+                        : o.fill ? "" : `<path d="${bodyPath(o)}" fill="none" fill-rule="evenodd" stroke="#111" stroke-width="${LW}"/>`;
+  // every object is cut along the faults after its stage and its moving part moved (fault engine above), then drawn
+  // once, oldest stage first. Unfaulted objects keep their exact smooth curves.
+  const live = st => liveFaults(st, fgs).length > 0;
+  const pd = rings => rings.map(R => "M" + R.map(q => f1(q[0]) + "," + f1(q[1])).join("L") + "Z").join("");
+  const ld = L => "M" + L.map(q => f1(q[0]) + "," + f1(q[1])).join("L");
+  const markD = m => `M${f1(m.a[0])},${f1(m.a[1])}${m.rest}`;
+  const stOf = o => Math.min(o.stage || 0, nf);
+  let patN = 0;
+  const patFor = (o, T) => {
+    if (T.every((v, k) => Math.abs(v - I6[k]) < 1e-9)) return `url(#pat_${o.id})`;
+    const id = `pat_${o.id}_${patN++}`; defs += patDef(id, o.pattern || "plain", o.color || "#ddd", o.scale || 1, o.angle || 0, T); return `url(#${id})`;
+  };
+  const fillRings = o => o.kind === "horizon" ? [belowRing(sampleCurve(ordered(o.pts).map(px), o.smooth, false))] : bodyRings(o);
+  const outlines = o => o.kind === "line" ? [sampleCurve(o.pts.map(px), o.smooth, false)]
+                      : o.kind === "horizon" ? [sampleCurve(ordered(o.pts).map(px), o.smooth, false)]
+                      : o.fill ? [] : bodyRings(o).map(R => [...R, R[0]]);
+  const strokeAttr = o => o.kind === "line" ? `stroke="#111" stroke-width="${linesOnly ? LW : (o.width || 1.3)}"${o.dash && !linesOnly ? ' stroke-dasharray="7 4"' : ""}` : `stroke="#111" stroke-width="${LW}"`;
+  const strokeC = new Map(), pieceC = new Map();
+  const finalStroke = o => {
+    if (!strokeC.has(o.id)) {
+      if (!live(stOf(o))) strokeC.set(o.id, strokeSvg(o));
+      else { const L = cutLines(outlines(o), stOf(o), fgs); strokeC.set(o.id, L.length ? `<path d="${L.map(ld).join("")}" fill="none" ${strokeAttr(o)}/>` : ""); }
+    }
+    return strokeC.get(o.id);
+  };
+  const pieces = o => { if (!pieceC.has(o.id)) pieceC.set(o.id, faultPieces(fillRings(o), stOf(o), fgs)); return pieceC.get(o.id); };
+  let geoUnder = "";                                  // smeared copies (gap behind a rigid / rotating block) lie under all rock
+  const drawObj = o => {
+    if (!live(stOf(o))) return geoSvg(o);
+    if (o.kind === "line") return finalStroke(o);
+    const PA = pieces(o), P = PA.filter(pc => !pc.smear);
+    for (const pc of PA.filter(q => q.smear)) geoUnder += o.kind !== "body" && linesOnly ? "" : `<path d="${pd(pc.rings)}" fill="${linesOnly ? "#fff" : follows(o) ? esc(o.color || "#ddd") : patFor(o, pc.T)}" fill-rule="evenodd"/>`;
+    if (linesOnly) return (o.kind === "body" ? P.map(pc => `<path d="${pd(pc.rings)}" fill="#fff" fill-rule="evenodd"/>`).join("") : "") + finalStroke(o);
+    let out;
+    if (follows(o)) {
+      defs += `<clipPath id="oc_${o.id}">${P.map(pc => `<path d="${pd(pc.rings)}" clip-rule="evenodd"/>`).join("")}</clipPath>`;
+      const fp = followSvg(o, true), fs = parseSub(fp.d), fd = parseSub(fp.dots);
+      const L = cutLines(fs.lines, stOf(o), fgs), mk = cutMarks(fs.marks, stOf(o), fgs), dk = cutMarks(fd.marks, stOf(o), fgs);
+      out = P.map(pc => `<path d="${pd(pc.rings)}" fill="${esc(o.color || "#ddd")}" fill-rule="evenodd"/>`).join("") +
+            `<g clip-path="url(#oc_${o.id})"><path d="${L.map(ld).join("")}${mk.map(markD).join("")}" fill="none" stroke="${fp.ink}" stroke-width="${fp.w}"/>` +
+            (dk.length ? `<path d="${dk.map(markD).join("")}" fill="${fp.ink}"/>` : "") + `</g>`;
+    } else out = P.map(pc => `<path d="${pd(pc.rings)}" fill="${patFor(o, pc.T)}" fill-rule="evenodd"/>`).join("");
+    return out + finalStroke(o);
+  };
+  let geoBody = "";
+  for (let st = 0; st <= nf; st++) {
+    const objs = inStage(st), fills = objs.filter(o => o.kind === "body" && o.fill);
+    geoBody += objs.map(drawObj).join("");
+    if (fills.length && !linesOnly) {                // contact lines show through a filled area (Fill reaches under them)
+      defs += `<clipPath id="fc${st}">${fills.map(o => live(st) ? pieces(o).filter(pc => !pc.smear).map(pc => `<path d="${pd(pc.rings)}" clip-rule="evenodd"/>`).join("") : `<path d="${bodyPath(o)}" clip-rule="evenodd"/>`).join("")}</clipPath>`;
+      geoBody += `<g clip-path="url(#fc${st})">${geoAll.filter(o => stOf(o) <= st).map(finalStroke).join("")}</g>`;
+    }
+  }
+  geoBody = geoUnder + geoBody;
+  defs += `<clipPath id="frameClip"><rect x="${ML}" y="${MT}" width="${w}" height="${h}"/></clipPath>`;
+  if (topo) defs += `<clipPath id="topoClip"><path d="${belowPath(topo)}"/></clipPath>`;
+  // moving ground (default): the topography is cut and moved by every fault drawn after it, like the rock, so a
+  // dropped block carries its ground surface down (a fault scarp). doc.topoFixed = keep the original ground.
+  const ts = topo ? stOf(topo) : 0;
+  const moveTopo = !!topo && !doc.topoFixed && live(ts);
+  let tlSvg = "";
+  if (moveTopo) {
+    const TP = sampleCurve(ordered(topo.pts).map(px), topo.smooth, false);
+    const G = faultPieces([belowRing(TP)], ts, fgs, false);
+    defs += `<mask id="gndMask" maskUnits="userSpaceOnUse" x="${-FAR}" y="${-FAR}" width="${2 * FAR}" height="${2 * FAR}">${G.map(pc => `<path d="${pd(pc.rings)}" fill="#fff" fill-rule="evenodd"/>`).join("")}</mask>`;
+    tlSvg = `<path d="${cutLines([TP], ts, fgs).map(ld).join("")}" fill="none" stroke="#000" stroke-width="${linesOnly ? LW : 2}"/>`;
+  }
+  const faultLines = faults.map(o => faultSvg(o, linesOnly)).join("");
+  let body, TH;
+  if (linesOnly) {
+    TH = MT + h + MB;
+    body = moveTopo
+      ? `<rect x="0" y="0" width="${TW}" height="${TH}" fill="#000"/><g clip-path="url(#frameClip)"><g mask="url(#gndMask)"><rect x="${-FAR}" y="${-FAR}" width="${2 * FAR}" height="${2 * FAR}" fill="#fff"/>${geoBody}${faultLines}</g>${tlSvg}</g>`
+      : `<rect x="0" y="0" width="${TW}" height="${TH}" fill="#fff"/><g clip-path="url(#frameClip)">${geoBody}${faultLines}` +
+           (topo ? `<path d="${abovePath(topo)}" fill="#000"/><path d="${openPath(ordered(topo.pts), topo.smooth)}" fill="none" stroke="#000" stroke-width="${LW}"/>` : "") + `</g>`;
+    body +=
+           `<path d="M0,0H${TW}V${TH}H0Z M${ML},${MT}v${h}h${w}v${-h}Z" fill="#000" fill-rule="evenodd"/>` +
+           `<rect x="${ML}" y="${MT}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-width="${LW}"/>`;
+  } else {
+    const leg = legend(geoAll);
+    TH = Math.max(MT + h + MB, legend.bottom + 16);
+    body = `<rect x="0" y="0" width="${TW}" height="${TH}" fill="#fff"/>` +
+           `<text x="${ML}" y="${MT - 26}" font-size="16" font-weight="600" font-family="Arial">${esc(doc.title)}</text>` +
+           `<g clip-path="url(#frameClip)"><g${moveTopo ? ' mask="url(#gndMask)"' : topo ? ' clip-path="url(#topoClip)"' : ""}>${geoBody}${faultLines}</g>` +
+           (moveTopo ? tlSvg : topo ? `<path d="${openPath(ordered(topo.pts), topo.smooth)}" fill="none" stroke="#000" stroke-width="2"/>` : "") +
+           holes.map(holeSvg).join("") + `</g>` +
+           `<rect x="${ML}" y="${MT}" width="${w}" height="${h}" fill="none" stroke="#333" stroke-width="1"/>` + axes() + leg;
+  }
+  return {inner: `<defs>${defs}</defs>${body}`, TW, TH};
+}
+
+let rafPending = false;
+function renderSoon() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; render(); }); }
+function render() {
+  topoButton();
+  document.getElementById("docName").textContent = doc.title || "Untitled section";
+  fit();
+  const {inner, TW, TH} = buildSvg(false);
+  svg.setAttribute("width", TW); svg.setAttribute("height", TH); svg.setAttribute("viewBox", `0 0 ${TW} ${TH}`);
+  svg.innerHTML = inner + `<g id="overlay">${overlay()}</g>`;
+  layersPanel(); propsPanel(); updateButtons();
+  document.getElementById("zoomTxt").textContent = `zoom ${Math.round(zoom * 100)}%  ·  1 cm = ${Math.round(37.8 / S)} m`;
+  if (dirty) { autosave(); dirty = false; }
+  if (!drag && geomSig() !== lastSig) refillAll();
+}
+
+function faultSvg(o, linesOnly) {
+  let s = `<path d="${openPath(o.pts, o.smooth)}" fill="none" stroke="#000" stroke-width="${linesOnly ? 2.6 : 2.4}"/>`;
+  if (linesOnly) return s;
+  if (o.type === "thrust") {                                       // teeth point up, into the hanging wall
+    const P = o.pts.map(px);
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = unit(sub(b, a));
+      let n = [-t[1], t[0]]; if (n[1] > 0) n = mul(n, -1);
+      for (let s0 = 10; s0 < L - 6; s0 += 26) {
+        const c = add(a, mul(t, s0)), p1 = add(c, mul(t, -5)), p2 = add(c, mul(t, 5)), p3 = add(c, mul(n, 8));
+        s += `<path d="M${p1.map(f1)}L${p2.map(f1)}L${p3.map(f1)}Z" fill="#000"/>`;
+      }
+    }
+  } else if ((+o.throw || 0) !== 0) {                              // half arrows showing the hanging-wall movement
+    const P = o.pts.map(px), m = Math.floor((P.length - 1) / 2), a = P[m], b = P[m + 1], c = mul(add(a, b), 0.5);
+    let t = unit(sub(b, a)); if (t[1] > 0) t = mul(t, -1);         // up-dip in screen space
+    let n = [-t[1], t[0]]; if (n[1] > 0) n = mul(n, -1);
+    const up = o.type !== "normal", hw = add(c, mul(n, 9)), fw = add(c, mul(n, -9));
+    const arrow = (p, dir) => { const e = add(p, mul(t, 14 * dir)), s0 = add(p, mul(t, -14 * dir)), h1 = add(e, add(mul(t, -6 * dir), mul(n, 4))); return `<path d="M${s0.map(f1)}L${e.map(f1)}L${h1.map(f1)}" fill="none" stroke="#000" stroke-width="1.3"/>`; };
+    s += arrow(hw, up ? 1 : -1) + arrow(fw, up ? -1 : 1);
+  }
+  if (o.name) { const p = px(o.pts[0][1] > o.pts[o.pts.length - 1][1] ? o.pts[0] : o.pts[o.pts.length - 1]); s += `<text x="${f1(p[0] + 5)}" y="${f1(p[1] + 14)}" font-size="11" font-family="Arial">${esc(o.name)}</text>`; }
+  return s;
+}
+
+function holeSvg(o) {
+  const P = o.pts.map(px);
+  let s = `<path d="M${P.map(p => p.map(f1).join(",")).join("L")}" fill="none" stroke="#000" stroke-width="1.2"/>`;
+  const segs = []; let tot = 0;
+  for (let i = 0; i < o.pts.length - 1; i++) { const l = Math.hypot(o.pts[i + 1][0] - o.pts[i][0], o.pts[i + 1][1] - o.pts[i][1]); segs.push([tot, tot + l, i]); tot += l; }
+  const at = d => { for (const [a, b, i] of segs) if (d <= b + 1e-9) { const t = (d - a) / ((b - a) || 1); return [o.pts[i][0] + t * (o.pts[i + 1][0] - o.pts[i][0]), o.pts[i][1] + t * (o.pts[i + 1][1] - o.pts[i][1])]; } return o.pts[o.pts.length - 1]; };
+  (o.intervals || []).forEach((iv, i) => {
+    if (!(+iv.to > +iv.from)) return;
+    const a = px(at(+iv.from)), b = px(at(Math.min(+iv.to, tot)));
+    s += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="#222" stroke-width="10"/>`;
+    s += `<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke="url(#pat_${o.id}_${i})" stroke-width="8"/>`;
+  });
+  const e = P[P.length - 1];
+  s += `<circle cx="${f1(e[0])}" cy="${f1(e[1])}" r="2.5" fill="#000"/>`;
+  s += `<text x="${f1(P[0][0])}" y="${f1(P[0][1] - 7)}" font-size="11" font-weight="600" text-anchor="middle" font-family="Arial">${esc(o.name || "")}</text>`;
+  return s;
+}
+
+function nice(range, n) { const r = range / n, m = Math.pow(10, Math.floor(Math.log10(r))), q = r / m; return (q < 1.5 ? 1 : q < 3 ? 2 : q < 7 ? 5 : 10) * m; }
+function axes() {
+  const f = doc.frame; let s = "";
+  const sx = nice(f.x1 - f.x0, Math.max(3, W() / 110)), sz = nice(f.z1 - f.z0, Math.max(2, H() / 60));
+  for (let x = Math.ceil(f.x0 / sx - 1e-9) * sx; x <= f.x1 + 1e-6; x += sx)
+    s += `<line x1="${f1(X(x))}" y1="${f1(MT + H())}" x2="${f1(X(x))}" y2="${f1(MT + H() + 5)}" stroke="#333"/><text x="${f1(X(x))}" y="${f1(MT + H() + 18)}" font-size="11" text-anchor="middle" font-family="Arial">${+x.toFixed(6)} m</text>`;
+  for (let z = Math.ceil(f.z0 / sz - 1e-9) * sz; z <= f.z1 + 1e-6; z += sz)
+    s += `<line x1="${ML - 5}" y1="${f1(Y(z))}" x2="${ML}" y2="${f1(Y(z))}" stroke="#333"/><text x="${ML - 8}" y="${f1(Y(z) + 4)}" font-size="11" text-anchor="end" font-family="Arial">${+z.toFixed(6)}</text>`;
+  s += `<text x="${f1(ML + W() / 2)}" y="${f1(MT + H() + 40)}" font-size="12" text-anchor="middle" font-family="Arial">Distance along section (m)${VE !== 1 ? "  -  vertical exaggeration " + VE + "x" : ""}</text>`;
+  const cap = secCaption();
+  if (cap) s += `<text x="${f1(ML + W() / 2)}" y="${f1(MT + H() + 55)}" font-size="10.5" fill="#444" text-anchor="middle" font-family="Arial">${esc(cap)}</text>`;
+  s += `<text transform="translate(18,${f1(MT + H() / 2)}) rotate(-90)" font-size="12" text-anchor="middle" font-family="Arial">Elevation (m RL)</text>`;
+  const [la, lb] = doc.labels || ["", ""];
+  s += `<text x="${ML}" y="${MT - 7}" font-size="13" font-weight="700" font-family="Arial">${esc(la)}</text>`;
+  s += `<text x="${f1(ML + W())}" y="${MT - 7}" font-size="13" font-weight="700" text-anchor="end" font-family="Arial">${esc(lb)}</text>`;
+  return s;
+}
+// ------------------------------------------------------------------ section position (3D)
+function secAzimuth(L) { const dE = L.b[0] - L.a[0], dN = L.b[1] - L.a[1]; return Math.round(((Math.atan2(dE, dN) * 180 / Math.PI) + 360) % 360 * 10) / 10; }
+function secGeo() {                     // null until the section line is set; x = metres from the start point, z = RL
+  const L = doc.line; if (!L || !L.a || !L.b || L.a.some(v => !isFinite(v)) || L.b.some(v => !isFinite(v))) return null;
+  const dE = L.b[0] - L.a[0], dN = L.b[1] - L.a[1], len = Math.hypot(dE, dN); if (!(len > 0)) return null;
+  const az = secAzimuth(L), dd = (az + (L.toward === "l" ? 270 : 90)) % 360, dip = Math.max(1, Math.min(90, +L.dip || 90));
+  const rl = isFinite(L.rl) && L.rl !== null && L.rl !== "" ? +L.rl : doc.frame.z1;
+  const u = [dE / len, dN / len], w = [Math.sin(dd * Math.PI / 180), Math.cos(dd * Math.PI / 180)], t = dip >= 89.999 ? 0 : 1 / Math.tan(dip * Math.PI / 180);
+  // an inclined section keeps RL as its vertical axis: a point below the line's RL lies further toward the dip direction
+  return {len, az, dd, dip, rl, crs: L.crs || "", to3D: (x, z) => { const h = (rl - z) * t; return [L.a[0] + u[0] * x + w[0] * h, L.a[1] + u[1] * x + w[1] * h, z]; }};
+}
+function secCaption() {
+  const g = secGeo(); if (!g) return "";
+  const L = doc.line, e = v => Math.round(v).toLocaleString("en-US").replace(/,/g, " ");
+  return `Section ${e(L.a[0])} E ${e(L.a[1])} N  to  ${e(L.b[0])} E ${e(L.b[1])} N  -  azimuth ${String(Math.round(g.az)).padStart(3, "0")}\u00B0  -  ` +
+         (g.dip >= 89.999 ? "dip 90\u00B0 (vertical)" : `dip ${g.dip}\u00B0 toward ${String(Math.round(g.dd)).padStart(3, "0")}\u00B0`) + (g.crs ? `  -  ${g.crs}` : "");
+}
+/* Everything as it is drawn (after the faults), clipped to the ground and the window, as 3D polylines along the
+   section. Pieces are proper polygons (cuts paired along the fault), so the CAD shapes are clean. */
+function exportShapes() {
+  fit(); buildSvg(false);
+  const g = secGeo(), fgs = FG, nf = fgs.length, objs = doc.objects.filter(visible);
+  const topo = objs.find(o => o.kind === "surface"), ts = topo ? Math.min(topo.stage || 0, nf) : 0;
+  const moving = !!topo && !doc.topoFixed && liveFaults(ts, fgs).length > 0;
+  const TP = topo ? sampleCurve(ordered(topo.pts).map(px), topo.smooth, false) : null;
+  const ground = TP ? cutterOf({ext: TP, mdir: [0, 1]}) : null;
+  const x0 = ML, x1 = ML + W(), y0 = MT, y1 = MT + H();
+  const frame = [cutterOf({ext: [[0, y0], [1, y0]], mdir: [0, 1]}), cutterOf({ext: [[0, y1], [1, y1]], mdir: [0, -1]}),
+                 cutterOf({ext: [[x0, 0], [x0, 1]], mdir: [1, 0]}), cutterOf({ext: [[x1, 0], [x1, 1]], mdir: [-1, 0]})];
+  const clip = (R, ct, ring) => R.flatMap(r => (ring ? ct.splitRingP(r) : ct.splitLine(r)).m);
+  const inFrame = (R, ring) => { for (const ct of frame) R = clip(R, ct, ring); return R; };
+  // the ground as it is drawn after the faults (moving ground): its top edge, column by column, for objects that
+  // are not cut by those faults (younger than them, like cover)
+  let movedTop = null;
+  const groundNow = () => {
+    if (!moving) return ground;
+    if (movedTop) return movedTop;
+    const G = faultPieces([belowRing(TP)], ts, fgs, false).flatMap(pc => pc.rings), top = [];
+    for (let x = x0 - 2; x <= x1 + 2; x += 1) {
+      let y = Infinity;
+      for (const R of G) for (let i = 0; i < R.length; i++) { const a = R[i], b = R[(i + 1) % R.length];
+        if ((a[0] - x) * (b[0] - x) <= 0 && a[0] !== b[0]) { const yy = a[1] + (x - a[0]) / (b[0] - a[0]) * (b[1] - a[1]); if (yy < y) y = yy; } }
+      top.push([x, isFinite(y) ? y : y1 + 5000]);
+    }
+    return (movedTop = cutterOf({ext: top, mdir: [0, 1]}));
+  };
+  const through = (items, s, ring, toGround = true) => {
+    let R = items.filter(r => r.length >= 2), gd = !ground || !toGround;
+    const gc = g0 => { if (!gd) { R = clip(R, g0, ring); gd = true; } };
+    for (const i of liveFaults(s, fgs)) {
+      if (moving && i >= ts) gc(ground);                 // cut by the ground before the faults move both together
+      const ct = cutterOf(fgs[i]), mv = moverOf(fgs[i]);
+      R = R.flatMap(r => { const q = ring ? ct.splitRingP(r) : ct.splitLine(r); return [...q.f, ...q.m.map(x => mv(x, ring))]; });
+    }
+    if (!gd && ground) gc(groundNow());
+    return inFrame(R, ring);
+  };
+  const lay = (pre, nm) => (pre + "_" + nm).toUpperCase().replace(/[^A-Z0-9_\-]+/g, "_").replace(/_+$/, "").slice(0, 31);
+  const out = [], M = p => [XI(p[0]), ZI(p[1])];
+  const put = (layer, name, color, polys, closed) => { for (const Q of polys) if (Q.length >= (closed ? 3 : 2)) out.push({layer, name, color, closed, pts: Q.map(M)}); };
+  if (topo) put("TOPOGRAPHY", topo.name || "Topography", "#00a000", inFrame(moving ? cutLines([TP], ts, fgs) : [TP], false), false);
+  for (const o of objs) {
+    const st = Math.min(o.stage || 0, nf), nm = o.name || PATTERNS[o.pattern]?.name || KIND[o.kind];
+    if (o.kind === "horizon") put(lay("CONTACT", nm), nm, o.color || "#888", through([sampleCurve(ordered(o.pts).map(px), o.smooth, false)], st, false), false);
+    else if (o.kind === "line") put(lay("LINE", nm), nm, "#222", through([sampleCurve(o.pts.map(px), o.smooth, false)], st, false), false);
+    else if (o.kind === "body") put(lay(o.fill ? "FILL" : "BODY", nm), nm, o.color || "#888", through(bodyRings(o), st, true), true);
+    else if (o.kind === "fault") put(lay("FAULT", nm), nm, "#d00000", inFrame([sampleCurve(o.pts.map(px), o.smooth, false)], false), false);
+    else if (o.kind === "hole") put(lay("HOLE", nm), nm, "#1f4fd1", inFrame([o.pts.map(px)], false), false);
+  }
+  const f = doc.frame;
+  out.push({layer: "SECTION_FRAME", name: "Section window", color: "#808080", closed: true, pts: [[f.x0, f.z1], [f.x1, f.z1], [f.x1, f.z0], [f.x0, f.z0]]});
+  if (g) out.push({layer: "SECTION_LINE", name: "Section line", color: "#c000c0", closed: false, pts: [[0, g.rl], [g.len, g.rl]]});
+  for (const sh of out) sh.p3 = sh.pts.map(p => g.to3D(p[0], p[1]));
+  return out;
+}
+function aci(hex) {                                   // nearest AutoCAD colour index of a few plain colours
+  const pal = [[1, 255, 0, 0], [2, 255, 255, 0], [3, 0, 255, 0], [4, 0, 255, 255], [5, 0, 0, 255], [6, 255, 0, 255], [7, 255, 255, 255],
+               [8, 128, 128, 128], [9, 192, 192, 192], [30, 255, 127, 0], [40, 255, 191, 0], [52, 255, 255, 127], [94, 0, 127, 0], [150, 0, 127, 255], [200, 191, 0, 255], [32, 165, 82, 0]];
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ""); if (!m) return 7;
+  const c = [1, 2, 3].map(i => parseInt(m[i], 16));
+  let best = 7, bd = Infinity; for (const p of pal) { const d = (p[1] - c[0]) ** 2 + (p[2] - c[1]) ** 2 + (p[3] - c[2]) ** 2; if (d < bd) { bd = d; best = p[0]; } }
+  return best;
+}
+function dxfText(shapes) {                            // AutoCAD R12 ASCII, 3D polylines, one layer per object
+  const layers = new Map(); for (const sh of shapes) if (!layers.has(sh.layer)) layers.set(sh.layer, aci(sh.color));
+  const n = v => v.toFixed(3);
+  let o = "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1009\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n" + layers.size + "\n";
+  for (const [l, c] of layers) o += `0\nLAYER\n2\n${l}\n70\n0\n62\n${c}\n6\nCONTINUOUS\n`;
+  o += "0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n";
+  for (const sh of shapes) {
+    o += `0\nPOLYLINE\n8\n${sh.layer}\n66\n1\n70\n${sh.closed ? 9 : 8}\n10\n0.0\n20\n0.0\n30\n0.0\n`;
+    for (const p of sh.p3) o += `0\nVERTEX\n8\n${sh.layer}\n10\n${n(p[0])}\n20\n${n(p[1])}\n30\n${n(p[2])}\n70\n32\n`;
+    o += `0\nSEQEND\n8\n${sh.layer}\n`;
+  }
+  return o + "0\nENDSEC\n0\nEOF\n";
+}
+function strText(shapes) {                            // Surpac string file: string number per layer, Y (N), X (E), Z, description
+  const num = new Map(); for (const sh of shapes) if (!num.has(sh.layer)) num.set(sh.layer, num.size + 1);
+  const d = new Date(), mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()];
+  const n = v => v.toFixed(3), clean = t => String(t).replace(/[,\r\n]+/g, " ").trim();
+  let o = `${clean(fname("str").replace(/\.str$/, ""))},${String(d.getDate()).padStart(2, "0")}-${mon}-${String(d.getFullYear()).slice(2)},0.000,0.000\n0, 0.000, 0.000, 0.000, 0.000, 0.000, 0.000\n`;
+  for (const sh of shapes) {
+    const P = sh.closed ? [...sh.p3, sh.p3[0]] : sh.p3, k = num.get(sh.layer);
+    for (const p of P) o += `${k}, ${n(p[1])}, ${n(p[0])}, ${n(p[2])}, ${clean(sh.layer)}\n`;
+    o += "0, 0.000, 0.000, 0.000,\n";
+  }
+  return o + "0, 0.000, 0.000, 0.000, END\n";
+}
+function export3D(kind) {
+  if (!secGeo()) { sel = null; setTool("select", true); render(); toast("Set the section position first (Start / End Easting, Northing on the right) - then export again.", 4500); return; }
+  const sh = exportShapes(), txt = kind === "dxf" ? dxfText(sh) : strText(sh);
+  download(txt, fname(kind), kind === "dxf" ? "application/dxf" : "text/plain");
+  const layers = new Set(sh.map(q => q.layer)).size;
+  toast(`Exported ${fname(kind)}: ${sh.length} polylines on ${layers} ${kind === "dxf" ? "layers" : "strings"}, in real E, N, RL.`, 4000);
+}
+
+// legend entries in the order the geologist set (youngest on top); new units go to the bottom of the set order
+function legendEntries(geo) {
+  const seen = new Map();
+  for (const o of geo.slice().reverse()) {
+    if (o.kind === "line") continue;
+    const key = (o.name || o.pattern) + "|" + o.pattern + "|" + o.color;
+    if (!seen.has(key)) seen.set(key, o);
+  }
+  const keys = [...seen.keys()], ord = doc.legendOrder || [], at = k => { const i = ord.indexOf(k); return i < 0 ? 1e6 + keys.indexOf(k) : i; };
+  return keys.sort((a, b) => at(a) - at(b)).map(k => [k, seen.get(k)]);
+}
+function legend(geo) {
+  const seen = new Map(legendEntries(geo));
+  let s = "", y = MT + 2; const x = ML + W() + 26;
+  if (seen.size) { s += `<text x="${x}" y="${y + 9}" font-size="12" font-weight="600" font-family="Arial">Legend</text>`; y += 20; }
+  for (const o of seen.values()) {
+    s += `<rect x="${f1(x)}" y="${f1(y)}" width="34" height="18" fill="url(#pat_${o.id})" stroke="#111"/>`;
+    const words = String(o.name || PATTERNS[o.pattern]?.name || "").split(" "); let line = "", lines = [];
+    for (const wd of words) { if ((line + " " + wd).trim().length > 26 && line) { lines.push(line); line = wd; } else line = (line + " " + wd).trim(); }
+    lines.push(line);
+    lines.forEach((t, i) => s += `<text x="${f1(x + 42)}" y="${f1(y + 13 + i * 13)}" font-size="11" font-family="Arial">${esc(t)}</text>`);
+    y += Math.max(26, lines.length * 13 + 10);
+  }
+  const fl = doc.objects.filter(o => o.kind === "fault" && !o.hidden);
+  if (fl.length) { s += `<line x1="${f1(x)}" y1="${f1(y + 9)}" x2="${f1(x + 34)}" y2="${f1(y + 9)}" stroke="#000" stroke-width="2.4"/><text x="${f1(x + 42)}" y="${f1(y + 13)}" font-size="11" font-family="Arial">Fault</text>`; y += 24; }
+  if (fl.some(o => o.type === "thrust")) {
+    s += `<line x1="${f1(x)}" y1="${f1(y + 9)}" x2="${f1(x + 34)}" y2="${f1(y + 9)}" stroke="#000" stroke-width="2.4"/><path d="M${f1(x + 12)},${f1(y + 9)}L${f1(x + 22)},${f1(y + 9)}L${f1(x + 17)},${f1(y + 1)}Z"/><text x="${f1(x + 42)}" y="${f1(y + 13)}" font-size="11" font-family="Arial">Thrust (teeth on upper plate)</text>`; y += 24;
+  }
+  if (doc.objects.some(o => o.kind === "hole" && !o.hidden)) { s += `<line x1="${f1(x + 17)}" y1="${f1(y)}" x2="${f1(x + 17)}" y2="${f1(y + 18)}" stroke="#000" stroke-width="1.2"/><text x="${f1(x + 42)}" y="${f1(y + 13)}" font-size="11" font-family="Arial">Drill hole</text>`; y += 24; }
+  legend.bottom = y;
+  return s;
+}
+
+function overlay() {
+  let s = "";
+  const o = doc.objects.find(q => q.id === sel);
+  if (o && !o.hidden) {
+    // every node of the object and of the contacts around it, ready to drag (like picking the boundaries of a unit)
+    if (o.fill) { const P = shown(o); s += `<path d="M${P.map(p => p.map(f1).join(",")).join("L")}Z" fill="rgba(31,155,215,.10)" stroke="#1f9bd7" stroke-width="1" stroke-dasharray="5 3"/>`; }
+    const bb = transformBox(o);
+    if (bb) {
+      const [x0, y0, x1, y1] = bb, xm = (x0 + x1) / 2, ym = (y0 + y1) / 2;
+      s += `<rect x="${f1(x0)}" y="${f1(y0)}" width="${f1(x1 - x0)}" height="${f1(y1 - y0)}" fill="none" stroke="#7a8794" stroke-width="1" stroke-dasharray="4 3"/>`;
+      s += `<line x1="${f1(xm)}" y1="${f1(y0)}" x2="${f1(xm)}" y2="${f1(y0 - 22)}" stroke="#7a8794"/><circle class="bx" data-h="rot" cx="${f1(xm)}" cy="${f1(y0 - 26)}" r="6" fill="#fff" stroke="#7a8794" stroke-width="1.5" style="cursor:grab"><title>Drag to rotate (Shift = 15 degree steps)</title></circle>`;
+      const hs = {nw: [x0, y0], n: [xm, y0], ne: [x1, y0], e: [x1, ym], se: [x1, y1], s: [xm, y1], sw: [x0, y1], w: [x0, ym]};
+      const cur = {nw: "nwse", se: "nwse", ne: "nesw", sw: "nesw", n: "ns", s: "ns", e: "ew", w: "ew"};
+      for (const [k, q] of Object.entries(hs)) s += `<rect class="bx" data-h="${k}" x="${f1(q[0] - 4.5)}" y="${f1(q[1] - 4.5)}" width="9" height="9" fill="#fff" stroke="#7a8794" stroke-width="1.5" style="cursor:${cur[k]}-resize"><title>Drag to stretch (Shift keeps the proportions)</title></rect>`;
+    }
+    for (const c of editTargets(o)) {
+      const col = c === o ? "#1f9bd7" : "#ff7f0e";
+      const P = sampleCurve(shown(c), c.smooth && !c.holes?.length, c.kind === "body");
+      s += `<path d="M${P.map(p => p.map(f1).join(",")).join("L")}" fill="none" stroke="${col}" stroke-width="1.8" opacity=".9"/>`;
+      if (c.pts.length <= 400) shown(c).forEach((p, i) => s += `<circle class="h" data-o="${c.id}" data-i="${i}" cx="${f1(p[0])}" cy="${f1(p[1])}" r="5" fill="#fff" stroke="${col}" stroke-width="1.8" style="cursor:move"><title>Drag to move this point. Right-click deletes it; double-click the line adds one.</title></circle>`);
+    }
+  }
+  if (drawing && drawing.pts.length) {
+    const P = drawing.pts.map(px); if (drawing.cursor) P.push(px(drawing.cursor));
+    const sm = drawing.kind !== "hole", body = drawing.kind === "body";       // preview the curve as it will be drawn
+    const d = `M${f1(P[0][0])},${f1(P[0][1])}` + curve(P, sm, body && P.length > 2);
+    if (body && P.length > 2) s += `<path d="${d}" fill="rgba(214,39,40,.12)" stroke="none"/>`;
+    s += `<path d="${d}" fill="none" stroke="#d62728" stroke-width="1.8"/>`;
+    drawing.pts.forEach((p, i) => { const q = px(p); s += `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${i === 0 ? 5 : 3.5}" fill="#d62728"/>`; });
+  }
+  if (snapMark) s += `<rect x="${f1(snapMark[0] - 6)}" y="${f1(snapMark[1] - 6)}" width="12" height="12" fill="none" stroke="#ff7f0e" stroke-width="2"/>`;
+  if (cropBox) { const [a, b] = cropBox, x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]); s += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(Math.abs(a[0] - b[0]))}" height="${f1(Math.abs(a[1] - b[1]))}" fill="rgba(31,155,215,.08)" stroke="#1f9bd7" stroke-width="1.5" stroke-dasharray="6 3"/>`; }
+  return s;
+}
+// objects whose nodes are shown when o is selected: o itself, and for a layer or a filled area the contacts around it
+function editTargets(o) {
+  if (o.kind === "horizon") {
+    const i = doc.objects.indexOf(o), xs = [0.2, 0.5, 0.8].map(f => doc.frame.x0 + f * (doc.frame.x1 - doc.frame.x0));
+    let below = null, bz = -Infinity;
+    doc.objects.slice(i + 1).forEach(c => {
+      if (!["horizon", "line"].includes(c.kind) || c.hidden || stageOf(c) !== stageOf(o)) return;
+      const lo = Math.min(...c.pts.map(q => q[0])), hi = Math.max(...c.pts.map(q => q[0]));
+      const dz = xs.filter(x => c.kind === "horizon" || (x >= lo && x <= hi)).map(x => lineZ(c.pts, x) - lineZ(o.pts, x));
+      if (dz.length >= 2 && dz.every(v => v <= 0)) { const m = dz.reduce((u, v) => u + v) / dz.length; if (m > bz) { bz = m; below = c; } }
+    });
+    return below ? [o, below] : [o];
+  }
+  if (o.fill) {
+    const out = shown(o), res = [];
+    for (const c of doc.objects) {
+      if (c === o || c.hidden || c.fill || !["horizon", "line", "body", "surface", "fault"].includes(c.kind)) continue;
+      const C = sampleCurve(shown(c), c.smooth && !c.holes?.length, c.kind === "body");
+      let n = 0;
+      for (const q of out) { let dm = 1e9; for (let i = 0; i < C.length - 1; i++) dm = Math.min(dm, Math.hypot(...sub(q, closestOnSeg(q, C[i], C[i + 1])))); if (dm < 5 && ++n >= 2) break; }
+      if (n >= 2) res.push(c);
+    }
+    return res;
+  }
+  return [o];
+}
+function transformBox(o) {
+  if (o.fill || o.kind === "surface") return null;
+  const P = shown(o); if (P.length < 2) return null;
+  let x0 = Math.min(...P.map(q => q[0])), x1 = Math.max(...P.map(q => q[0])), y0 = Math.min(...P.map(q => q[1])), y1 = Math.max(...P.map(q => q[1]));
+  if (x1 - x0 < 8) { x0 -= 4; x1 += 4; } if (y1 - y0 < 8) { y0 -= 4; y1 += 4; }
+  return [x0 - 8, y0 - 8, x1 + 8, y1 + 8];
+}
+function redrawOverlay() { const g = svg.querySelector("#overlay"); if (g) g.innerHTML = overlay(); }
+
+// ------------------------------------------------------------------ side panels
+function swatch(key, color, w = 30, h = 16) {
+  const id = "sw_" + key + "_" + String(color).replace("#", "");
+  return `<svg width="${w}" height="${h}"><defs>${patDef(id, key, color, 0.6)}</defs><rect width="${w}" height="${h}" fill="url(#${id})"/></svg>`;
+}
+let patQuery = "";
+function paletteHtml(current) {                     // rock patterns in groups, with a search box
+  const cell = k => `<div data-k="${k}" class="${k === current ? "on" : ""}" title="${esc(PATTERNS[k].name)}">${swatch(k, PATTERNS[k].color, 46, 22)}<span>${esc(PATTERNS[k].name)}</span></div>`;
+  return `<input type="search" class="patSearch" placeholder="Search ${Object.keys(PATTERNS).length} rock patterns" value="${esc(patQuery)}">` +
+    PATTERN_GROUPS.map(g => { const ks = Object.keys(PATTERNS).filter(k => PATTERNS[k].group === g);
+      return `<details class="pgrp"${ks.includes(current) || patQuery ? " open" : ""}><summary>${esc(g)} <span>${ks.length}</span></summary><div class="swatches">${ks.map(cell).join("")}</div></details>`; }).join("");
+}
+function layersPanel() {
+  const ul = document.getElementById("layers");
+  ul.innerHTML = doc.objects.slice().reverse().map(o =>
+    `<li data-id="${o.id}" class="${o.id === sel ? "sel" : ""} ${o.hidden ? "hid" : ""}">` +
+    `<button class="eye" data-eye="${o.id}" title="${o.hidden ? "Show" : "Hide"}">${o.hidden ? "&#x25CB;" : "&#x25C9;"}</button>` +
+    (o.pattern && o.kind !== "line" ? swatch(o.pattern, o.color || "#ddd", 22, 14) : `<span style="width:24px;text-align:center">${o.kind === "fault" ? "&#x2215;" : o.kind === "hole" ? "&#x2502;" : o.kind === "surface" ? "&#x26F0;" : "&#x223F;"}</span>`) +
+    `<span class="nm" title="Click again (or F2) to rename">${esc(o.name || KIND[o.kind])}</span><button class="eye ren" data-ren="${o.id}" title="Rename">&#x270E;</button><span class="k">${KIND[o.kind]}</span></li>`).join("") ||
+    `<li style="cursor:default;color:var(--muted)">Nothing drawn yet - pick a tool on the left.</li>`;
+  ul.querySelectorAll("li[data-id] .nm").forEach(nm => nm.ondblclick = e => { e.stopPropagation(); renameItem(nm.closest("li").dataset.id); });
+  ul.querySelectorAll("li[data-id]").forEach(li => li.onclick = e => {
+    if (e.target.dataset.ren) { e.stopPropagation(); sel = e.target.dataset.ren; render(); renameItem(sel); return; }
+    if (e.target.classList.contains("nm") && li.dataset.id === sel) { renameItem(sel); return; }
+    if (e.target.dataset.eye) { const o = doc.objects.find(q => q.id === e.target.dataset.eye); snapshot(); o.hidden = !o.hidden; render(); return; }
+    sel = li.dataset.id; setTool("select", true); render();
+  });
+}
+// rename an object in place in the list (double-click its name, or F2 for the selected object)
+function renameItem(id) {
+  const o = doc.objects.find(q => q.id === id), li = document.querySelector(`#layers li[data-id="${id}"]`);
+  if (!o || !li) return;
+  const nm = li.querySelector(".nm"), inp = document.createElement("input");
+  inp.type = "text"; inp.value = o.name || ""; inp.placeholder = KIND[o.kind];
+  inp.style.cssText = "flex:1;min-width:0;padding:2px 4px;border:1px solid var(--accent);border-radius:3px;background:var(--panel2);color:var(--ink);font:inherit";
+  nm.replaceWith(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = keep => {
+    if (done) return; done = true;
+    const v = inp.value.trim();
+    if (keep && v !== (o.name || "")) { snapshot(); o.name = v; toast(`Renamed to "${v || KIND[o.kind]}".`); }
+    render();
+  };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
+  inp.onblur = () => finish(true);
+  inp.onclick = e => e.stopPropagation();
+}
+function bindPalette(el, fn) {
+  el.querySelectorAll(".swatches div").forEach(d => d.onclick = () => fn(d.dataset.k));
+  const q = el.querySelector(".patSearch"); if (!q) return;
+  const filter = () => { patQuery = q.value.trim(); const t = patQuery.toLowerCase();
+    el.querySelectorAll(".pgrp").forEach(g => { let n = 0;
+      g.querySelectorAll(".swatches div").forEach(d => { const hit = !t || PATTERNS[d.dataset.k].name.toLowerCase().includes(t) || PATTERNS[d.dataset.k].group.toLowerCase().includes(t);
+        d.style.display = hit ? "" : "none"; if (hit) n++; });
+      g.style.display = n ? "" : "none"; if (t) g.open = true; }); };
+  q.oninput = filter; if (patQuery) filter();
+}
+function propsPanel() {
+  const el = document.getElementById("props"), o = doc.objects.find(q => q.id === sel);
+  if (tool === "fill") {
+    el.innerHTML = `<h2>Fill with</h2>${paletteHtml(fillPattern)}<div class="note">Click inside a closed area of the drawing to fill it with <b>${esc(PATTERNS[fillPattern].name)}</b>. Areas are closed by layers, lines, bodies, faults, the topography and the frame.</div>`;
+    bindPalette(el, k => { fillPattern = k; propsPanel(); });
+    return;
+  }
+  if (!o) {
+    const f = doc.frame;
+    const L = doc.line, G = secGeo(), legRows = legendEntries(doc.objects.filter(o => visible(o) && GEO.includes(o.kind)));
+    el.innerHTML = `<h2>Section</h2>
+      <label>Title</label><input type="text" id="pTitle" value="${esc(doc.title)}">
+      <div class="row"><div><label>Start label</label><input type="text" id="pLa" value="${esc(doc.labels[0])}"></div>
+                       <div><label>End label</label><input type="text" id="pLb" value="${esc(doc.labels[1])}"></div></div>
+      <div class="row"><div><label>From (m)</label><input type="number" id="pX0" value="${f.x0}"></div><div><label>To (m)</label><input type="number" id="pX1" value="${f.x1}"></div></div>
+      <div class="row"><div><label>Bottom RL</label><input type="number" id="pZ0" value="${f.z0}"></div><div><label>Top RL</label><input type="number" id="pZ1" value="${f.z1}"></div></div>
+      <label>Vertical exaggeration</label><input type="number" id="pVE" step="0.5" min="0.1" value="${doc.ve}">
+      <h2>Section position (3D)</h2>
+      <div class="row"><div><label>Start Easting</label><input type="number" id="pAE" value="${L.a ? L.a[0] : ""}"></div><div><label>Start Northing</label><input type="number" id="pAN" value="${L.a ? L.a[1] : ""}"></div></div>
+      <div class="row"><div><label>End Easting</label><input type="number" id="pBE" value="${L.b ? L.b[0] : ""}"></div><div><label>End Northing</label><input type="number" id="pBN" value="${L.b ? L.b[1] : ""}"></div></div>
+      <div class="row"><div><label>Azimuth (deg)</label><input type="number" id="pAz" step="0.1" value="${G ? G.az : ""}"></div><div><label>Dip (deg, 90 = vertical)</label><input type="number" id="pDip" min="1" max="90" step="1" value="${L.dip}"></div></div>
+      <div class="row"><div><label>Dips toward</label><select id="pTw"><option value="r"${L.toward !== "l" ? " selected" : ""}>${G ? String(Math.round((G.az + 90) % 360)).padStart(3, "0") + "\u00B0" : "right"} (right)</option><option value="l"${L.toward === "l" ? " selected" : ""}>${G ? String(Math.round((G.az + 270) % 360)).padStart(3, "0") + "\u00B0" : "left"} (left)</option></select></div>
+                       <div><label>Line lies at RL</label><input type="number" id="pRl" value="${L.rl ?? ""}" placeholder="${doc.frame.z1}"></div></div>
+      <label>Coordinate system</label><input type="text" id="pCrs" value="${esc(L.crs || "")}" placeholder="e.g. WGS 84 / UTM zone 38N">
+      <div class="note">${G ? `Length ${Math.round(G.len)} m. Distance 0 m in the section is the start point. Used for the caption and for <b>Export DXF / STR</b> in real coordinates.` : `<span class="warn">Enter the start and end points to export the section in 3D (DXF, STR).</span>`}</div>
+      ${legRows.length ? `<h2>Legend order</h2><div class="note">Youngest on top, oldest at the bottom.</div><ul class="legord">${legRows.map(([k, o], i) =>
+        `<li><svg width="22" height="14"><rect width="22" height="14" fill="url(#pat_${o.id})"/></svg><span class="nm">${esc(o.name || PATTERNS[o.pattern]?.name || "")}</span>` +
+        `<span class="k"><button class="eye" data-lg="${i}" data-d="-1" title="Move up (younger)"${i ? "" : " disabled"}>&#x25B2;</button><button class="eye" data-lg="${i}" data-d="1" title="Move down (older)"${i < legRows.length - 1 ? "" : " disabled"}>&#x25BC;</button></span></li>`).join("")}</ul>` : ""}
+      ${doc.source ? `<div class="note">${esc(doc.source)}</div>` : ""}
+      <div class="note">Start with <b>Layer</b> (top contact of each rock, youngest first) or <b>Line</b> + <b>Fill</b>. Press <b>? Help</b> for all tools and keys.</div>`;
+    const on = (id, fn) => document.getElementById(id).onchange = e => {
+      const v = e.target.value, f0 = JSON.stringify(doc.frame); snapshot(); fn(v);
+      if (!(doc.frame.x1 > doc.frame.x0 && doc.frame.z1 > doc.frame.z0)) { doc.frame = JSON.parse(f0); toast("The window must have From < To and Bottom < Top."); }
+      render();
+    };
+    on("pTitle", v => doc.title = v); on("pLa", v => doc.labels[0] = v); on("pLb", v => doc.labels[1] = v);
+    on("pX0", v => doc.frame.x0 = +v); on("pX1", v => doc.frame.x1 = +v); on("pZ0", v => doc.frame.z0 = +v); on("pZ1", v => doc.frame.z1 = +v);
+    on("pVE", v => doc.ve = Math.max(0.1, +v || 1));
+    const num = v => v === "" ? NaN : +v, setAz = () => { if (L.a && L.b && L.a.every(isFinite) && L.b.every(isFinite)) L.azimuth = secAzimuth(L); };
+    on("pAE", v => { L.a = [num(v), L.a ? L.a[1] : NaN]; setAz(); }); on("pAN", v => { L.a = [L.a ? L.a[0] : NaN, num(v)]; setAz(); });
+    on("pBE", v => { L.b = [num(v), L.b ? L.b[1] : NaN]; setAz(); }); on("pBN", v => { L.b = [L.b ? L.b[0] : NaN, num(v)]; setAz(); });
+    on("pAz", v => { const g = secGeo(); if (!g || !isFinite(+v)) return; const a = +v * Math.PI / 180;   // keep start and length, turn the line
+      L.b = [Math.round((L.a[0] + g.len * Math.sin(a)) * 100) / 100, Math.round((L.a[1] + g.len * Math.cos(a)) * 100) / 100]; L.azimuth = secAzimuth(L); });
+    on("pDip", v => L.dip = Math.max(1, Math.min(90, +v || 90))); on("pTw", v => L.toward = v);
+    on("pRl", v => L.rl = v === "" ? null : +v); on("pCrs", v => L.crs = v.trim());
+    el.querySelectorAll("[data-lg]").forEach(b => b.onclick = () => {
+      const i = +b.dataset.lg, j = i + +b.dataset.d, keys = legRows.map(r => r[0]); if (j < 0 || j >= keys.length) return;
+      snapshot(); [keys[i], keys[j]] = [keys[j], keys[i]]; doc.legendOrder = keys; render();
+    });
+    return;
+  }
+  let h = `<h2>${KIND[o.kind]}</h2><label>Name</label><input type="text" id="pName" value="${esc(o.name || "")}" placeholder="${esc(KIND[o.kind])}">`;
+  if (o.kind === "horizon" || o.kind === "body") {
+    h += `<label>Rock pattern</label>${paletteHtml(o.pattern)}
+      <div class="row"><div><label>Colour</label><input type="color" id="pColor" value="${o.color || "#dddddd"}"></div>
+        <div><label>Pattern size</label><input type="range" id="pScale" min="0.4" max="3" step="0.1" value="${o.scale || 1}"></div></div>
+      ${FOLLOW[o.pattern] ? `<label class="inline"><input type="checkbox" id="pFollow" ${follows(o) ? "checked" : ""}> Pattern bends with the layer (folds)</label>` : ""}
+      ${follows(o) ? "" : `<label>Pattern angle (dip of the beds): <b id="angTxt">${o.angle || 0}&deg;</b></label><input type="range" id="pAngle" min="-90" max="90" step="1" value="${o.angle || 0}">`}`;
+  }
+  if (o.kind === "horizon") h += `<label>Add a layer below this one</label><div class="row"><input type="number" id="pBelowT" min="0.1" step="any" value="${belowThickness()}" title="Thickness (m)"><button id="pBelow" style="flex:0 0 auto;margin:0">&#x2913; Add below</button></div>`;
+  if (o.kind === "line") h += `<div class="row"><div><label>Line width</label><input type="number" id="pWidth" min="0.3" max="6" step="0.1" value="${o.width || 1.3}"></div>
+      <div><label class="inline" style="margin-top:26px"><input type="checkbox" id="pDash" ${o.dash ? "checked" : ""}> Dashed (inferred)</label></div></div>`;
+  if (o.kind === "fault") {
+    h += `<div class="row"><div><label>Type</label><select id="pType">${["normal", "reverse", "thrust"].map(t => `<option ${t === o.type ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div><label>Throw along fault (m)</label><input type="number" id="pThrow" value="${o.throw || 0}" step="1"></div></div>
+      <label>Block motion</label><select id="pMotion"><option value="slide" ${!o.motion || o.motion === "slide" ? "selected" : ""}>Stay on the fault (no rotation, no gap)</option><option value="rigid" ${o.motion === "rigid" ? "selected" : ""}>Rigid slide (a curved fault opens a gap)</option><option value="rotate" ${o.motion === "rotate" ? "selected" : ""}>Rotate on the curve</option></select>
+      <label>Block that moves</label><select id="pMoving"><option value="hw" ${o.moving !== "fw" ? "selected" : ""}>Hanging wall (above the fault)</option><option value="fw" ${o.moving === "fw" ? "selected" : ""}>Footwall (below the fault)</option></select>
+      <div class="note"><b>Drag either side of the fault</b> in the drawing to slide that block along it - the throw and type update as you drag. Everything drawn before this fault is cut and shifted; things drawn after it are not.</div>`;
+  }
+  if (o.kind === "hole") {
+    h += `<label>Logged intervals (m along hole)</label><table class="iv"><tr><td>From</td><td>To</td><td>Rock</td><td></td></tr>` +
+      (o.intervals || []).map((iv, i) => `<tr><td><input type="number" data-iv="${i}" data-f="from" value="${iv.from}" style="width:52px"></td><td><input type="number" data-iv="${i}" data-f="to" value="${iv.to}" style="width:52px"></td>
+        <td><select data-iv="${i}" data-f="pattern">${Object.entries(PATTERNS).map(([k, p]) => `<option value="${k}" ${k === iv.pattern ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></td>
+        <td><button data-ivdel="${i}" title="Remove">&#x2715;</button></td></tr>`).join("") +
+      `</table><button id="ivAdd">+ Interval</button><div class="note">Hole length ${holeLen(o).toFixed(1)} m.</div>`;
+  }
+  if (o.fill) {
+    h += `<div class="note">Filled area: it follows the lines around it - move those lines and it re-fills itself. To give it a fixed shape you can edit point by point, detach it.</div><button id="pDetach">Detach (edit its shape)</button>`;
+    el.innerHTML = h; bindFillProps(o, el); return;
+  }
+  if (o.kind !== "hole" && !o.holes?.length) h += `<label class="inline"><input type="checkbox" id="pSmooth" ${o.smooth ? "checked" : ""}> Smooth curve</label>`;
+  h += `<div class="note">${o.pts.length} points${o.holes?.length ? `, ${o.holes.length} hole(s)` : ""}. Drag inside to move; drag a point to reshape; double-click the line to add a point; right-click a point to delete it. Arrow keys nudge.</div>`;
+  el.innerHTML = h;
+  const on = (id, ev, fn, live) => { const e = document.getElementById(id); if (!e) return; e[ev] = x => { if (!live) snapshot(); fn(x.target); render(); }; };
+  on("pName", "onchange", t => o.name = t.value);
+  on("pColor", "onchange", t => o.color = t.value);
+  on("pType", "onchange", t => o.type = t.value);
+  on("pThrow", "onchange", t => o.throw = +t.value || 0);
+  on("pMoving", "onchange", t => o.moving = t.value);
+  on("pMotion", "onchange", t => o.motion = t.value);
+  on("pSmooth", "onchange", t => o.smooth = t.checked);
+  on("pFollow", "onchange", t => o.follow = t.checked);
+  on("pWidth", "onchange", t => o.width = Math.max(0.3, +t.value || 1.3));
+  on("pDash", "onchange", t => o.dash = t.checked);
+  for (const id of ["pScale", "pAngle"]) {               // sliders: one undo step per drag, live preview
+    const e = document.getElementById(id); if (!e) continue;
+    e.onpointerdown = () => snapshot();
+    e.oninput = () => { if (id === "pScale") o.scale = +e.value; else { o.angle = +e.value; document.getElementById("angTxt").textContent = o.angle + "°"; }
+      const keep = document.getElementById("props").scrollTop; fit(); const {inner} = buildSvg(false); svg.innerHTML = inner + `<g id="overlay">${overlay()}</g>`; dirty = true; };
+    e.onchange = () => render();
+  }
+  bindPalette(el, k => { snapshot(); if (!o.name || o.name === PATTERNS[o.pattern]?.name) o.name = PATTERNS[k].name; o.pattern = k; o.color = PATTERNS[k].color; render(); });
+  el.querySelectorAll("[data-iv]").forEach(inp => inp.onchange = () => { snapshot(); const iv = o.intervals[+inp.dataset.iv]; iv[inp.dataset.f] = inp.dataset.f === "pattern" ? inp.value : +inp.value; if (inp.dataset.f === "pattern") iv.color = PATTERNS[inp.value].color; render(); });
+  el.querySelectorAll("[data-ivdel]").forEach(b => b.onclick = () => { snapshot(); o.intervals.splice(+b.dataset.ivdel, 1); render(); });
+  const bt = document.getElementById("pBelowT");
+  if (bt) { bt.onchange = () => { doc.belowT = Math.max(0.1, +bt.value || belowThickness()); dirty = true; }; document.getElementById("pBelow").onclick = () => { doc.belowT = Math.max(0.1, +bt.value || belowThickness()); document.getElementById("bBelow").click(); }; }
+  const add = document.getElementById("ivAdd");
+  if (add) add.onclick = () => { snapshot(); o.intervals ??= []; const last = o.intervals[o.intervals.length - 1]; const f = last ? +last.to : 0;
+    o.intervals.push({from: f, to: Math.min(holeLen(o), f + 10), pattern: "plain", color: PATTERNS.plain.color}); render(); };
+}
+function bindFillProps(o, el) {
+  const nm = document.getElementById("pName"); nm.onchange = () => { snapshot(); o.name = nm.value; render(); };
+  const c = document.getElementById("pColor"); if (c) c.onchange = () => { snapshot(); o.color = c.value; render(); };
+  const fl = document.getElementById("pFollow"); if (fl) fl.onchange = () => { snapshot(); o.follow = fl.checked; render(); };
+  for (const id of ["pScale", "pAngle"]) {
+    const e = document.getElementById(id); if (!e) continue;
+    e.onpointerdown = () => snapshot();
+    e.oninput = () => { if (id === "pScale") o.scale = +e.value; else { o.angle = +e.value; document.getElementById("angTxt").textContent = o.angle + "°"; }
+      fit(); const {inner} = buildSvg(false); svg.innerHTML = inner + `<g id="overlay">${overlay()}</g>`; dirty = true; };
+    e.onchange = () => render();
+  }
+  bindPalette(el, k => { snapshot(); if (!o.name || o.name === PATTERNS[o.pattern]?.name) o.name = PATTERNS[k].name; o.pattern = k; o.color = PATTERNS[k].color; render(); });
+  document.getElementById("pDetach").onclick = () => { snapshot(); o.fill = false; delete o.seed; const r = o.holes; render(); toast(r && r.length ? "Detached - it keeps its shape now (holes kept)." : "Detached - drag its points to reshape it."); };
+}
+function holeLen(o) { let t = 0; for (let i = 0; i < o.pts.length - 1; i++) t += Math.hypot(o.pts[i + 1][0] - o.pts[i][0], o.pts[i + 1][1] - o.pts[i][1]); return t; }
+
+// ------------------------------------------------------------------ geometry helpers for picking and snapping
+function svgPt(e) { const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [(e.clientX - r.left) * vb.width / r.width, (e.clientY - r.top) * vb.height / r.height]; }
+function closestOnSeg(p, a, b) { const ab = sub(b, a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1))); return add(a, mul(ab, t)); }
+function nearLine(pts, p, closed = false, o = null) {
+  const P = o ? shown(o, pts) : pts.map(px); let best = [1e9, -1, null];
+  const n = closed ? P.length : P.length - 1;
+  for (let i = 0; i < n; i++) { const q = closestOnSeg(p, P[i], P[(i + 1) % P.length]), d = Math.hypot(...sub(p, q)); if (d < best[0]) best = [d, i, q]; }
+  if (o && o.smooth && P.length > 2 && !o.holes?.length) {          // distance to the drawn curve, index of the raw segment
+    const C = sampleCurve(P, true, closed);
+    for (let i = 0; i < C.length - 1; i++) { const q = closestOnSeg(p, C[i], C[i + 1]), d = Math.hypot(...sub(p, q)); if (d < best[0]) best = [d, best[1], q]; }
+  }
+  return best;
+}
+function inPoly(p, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > p[1]) !== (P[j][1] > p[1]) && p[0] < (P[j][0] - P[i][0]) * (p[1] - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }
+function inBody(o, p) { return inPoly(p, o.pts.map(px)) && !(o.holes || []).some(r => inPoly(p, r.map(px))); }
+function lineZ(pts, x) { const p = ordered(pts); if (x <= p[0][0]) return p[0][1]; for (let i = 0; i < p.length - 1; i++) if (x <= p[i + 1][0]) { const t = (x - p[i][0]) / ((p[i + 1][0] - p[i][0]) || 1); return p[i][1] + t * (p[i + 1][1] - p[i][1]); } return p[p.length - 1][1]; }
+function hit(p) {
+  const objs = doc.objects.filter(o => !o.hidden && o.pts.length >= 2).reverse();
+  for (const o of objs) if (["fault", "surface", "hole", "line"].includes(o.kind) && nearLine(o.pts, p, false, o)[0] < 7) return o;
+  for (const o of objs) if (o.kind === "horizon" && nearLine(o.pts, p, false, o)[0] < 6) return o;
+  for (const o of objs) if (o.kind === "body" && inBody(o, inv(p, stageOf(o)))) return o;
+  for (const o of objs) if (o.kind === "horizon") { const q = inv(p, stageOf(o)), m = [XI(q[0]), ZI(q[1])]; if (m[1] <= lineZ(o.pts, m[0])) return o; }
+  return null;
+}
+// snap a pixel point to a nearby vertex, then a nearby line, then the frame edge
+function snap(p, skip) {
+  if (lastMouse && lastMouse.altKey) return {p, hit: false};
+  let best = null, bd = SNAP;
+  for (const o of doc.objects) {
+    if (o.hidden) continue;
+    const rings = [o.pts, ...(o.holes || [])];
+    rings.forEach((r, ri) => shown(o, r).forEach((q, i) => { if (skip && skip.o === o && ri === 0 && skip.i === i) return; const d = Math.hypot(...sub(p, q)); if (d < bd) { bd = d; best = q; } }));
+  }
+  if (drawing) drawing.pts.slice(0, -0 || undefined).forEach((q, i) => { if (i === 0 && drawing.pts.length > 2) { const d = Math.hypot(...sub(p, px(q))); if (d < bd) { bd = d; best = px(q); } } });
+  if (best) return {p: best, hit: true};
+  bd = SNAP * 0.8;
+  for (const o of doc.objects) {
+    if (o.hidden || (skip && skip.o === o)) continue;
+    for (const r of [o.pts, ...(o.holes || [])]) { const [d, , q] = nearLine(r, p, o.kind === "body", o); if (d < bd) { bd = d; best = q; } }
+  }
+  if (best) return {p: best, hit: true};
+  const fx = [ML, ML + W()], fz = [MT, MT + H()];
+  let q = p.slice(), h = false;
+  for (const v of fx) if (Math.abs(p[0] - v) < SNAP * 0.8) { q[0] = v; h = true; }
+  for (const v of fz) if (Math.abs(p[1] - v) < SNAP * 0.8) { q[1] = v; h = true; }
+  return {p: q, hit: h};
+}
+
+// ------------------------------------------------------------------ tools
+const HINTS = {
+  select: "Click an object to select it. Drag it to move, drag its points to reshape. Double-click a line to add a point.",
+  horizon: "Layer: click along the top contact from left to right; double-click or Enter to finish (Backspace removes the last point, Esc cancels).",
+  line: "Line: click along a contact or split line; double-click or Enter to finish. Start and end on other lines so Fill sees a closed area.",
+  fill: "Fill: pick a pattern on the right, then click inside a closed area.",
+  body: "Body: click around the shape; double-click or Enter to close it.",
+  fault: "Fault: click along the fault; double-click or Enter to finish. Then set the type and throw on the right.",
+  surface: "Topography: click along the ground from left to right; double-click or Enter to finish. It replaces the old topography.",
+  hole: "Drill hole: click the collar, then each bend, then the end of hole; double-click or Enter to finish.",
+  crop: "Crop: drag a rectangle over the part of the section to keep.",
+};
+function setTool(t, keepSel) {
+  if (drawing && drawing.pts.length && t !== tool) finishDrawing();
+  tool = t; drawing = null; cropBox = null; snapMark = null;
+  if (!keepSel && t !== "select") sel = null;
+  document.querySelectorAll("#tools button[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === t));
+  document.getElementById("hint").textContent = HINTS[t] || "";
+  svg.style.cursor = t === "select" ? "default" : t === "fill" ? "cell" : "crosshair";
+  render();
+}
+svg.addEventListener("mousedown", e => {
+  lastMouse = e;
+  if (e.button !== 0) return;
+  const p = svgPt(e);
+  if (tool === "crop") { cropBox = [p, p]; drag = {crop: true}; return; }
+  if (["horizon", "line", "body", "fault", "surface", "hole"].includes(tool)) { freehand = {start: p, active: false}; return; }
+  if (tool !== "select") return;
+  const h = e.target.closest && e.target.closest("circle.h");
+  const o = doc.objects.find(q => q.id === sel);
+  if (h && o) { const c = doc.objects.find(q => q.id === h.dataset.o) || o; drag = {o: c, i: +h.dataset.i, start: p, moved: false, before: JSON.stringify(doc)}; return; }
+  const bx = e.target.closest && e.target.closest(".bx");
+  if (bx && o) { drag = {box: bx.dataset.h, o, bb: transformBox(o), start: p, moved: false, orig: shown(o), origHoles: (o.holes || []).map(r => shown(o, r)), before: JSON.stringify(doc)}; return; }
+  if (o && o.kind === "fault" && !o.hidden && inFrame(p) && nearLine(o.pts, p, false, o)[0] > 8) {   // slide a fault block
+    const fi = doc.objects.filter(q => q.kind === "fault" && !q.hidden).indexOf(o), fg = FG[fi];
+    if (fg) { drag = {block: true, o, side: inPoly(p, fg.hwPoly) ? "hw" : "fw", R0: relSlip(o), u: fg.u, start: p, moved: false, before: JSON.stringify(doc)}; return; }
+  }
+  const t = hit(p);
+  if (t && t.fill) { sel = t.id; }
+  else if (t) { sel = t.id; drag = {o: t, all: true, start: p, moved: false, orig: JSON.parse(JSON.stringify(t.pts)), origHoles: JSON.parse(JSON.stringify(t.holes || [])), before: JSON.stringify(doc)}; }
+  else sel = null;
+  render();
+});
+window.addEventListener("mousemove", e => {
+  lastMouse = e;
+  if (!doc) return;
+  const p = svgPt(e), m = mt(p);
+  const inside = e.target instanceof Node && (e.target === svg || svg.contains(e.target));
+  document.getElementById("pos").innerHTML = inside ? `x <b>${+m[0].toFixed(2)}</b> m &nbsp; RL <b>${+m[1].toFixed(2)}</b>` : "";
+  if (drag && drag.crop) { cropBox[1] = p; redrawOverlay(); return; }
+  if (freehand && (e.buttons & 1)) {                         // press-and-drag with a drawing tool = freehand curve
+    if (!freehand.active && Math.hypot(...sub(p, freehand.start)) > 8) { freehand.active = true; if (!drawing) drawing = {kind: tool, pts: [mt(snap(freehand.start).p)]}; }
+    if (freehand.active) { const last = px(drawing.pts[drawing.pts.length - 1]); if (Math.hypot(...sub(p, last)) > 6) drawing.pts.push(mt(p)); drawing.cursor = mt(p); redrawOverlay(); }
+    return;
+  }
+  if (drag) {
+    if (!drag.moved && Math.hypot(...sub(p, drag.start)) < 3) return;
+    if (!drag.moved) { hist.push(drag.before); redoStack = []; drag.moved = true; }
+    if (drag.block) {
+      const dm = [(p[0] - drag.start[0]) / S, -(p[1] - drag.start[1]) / (S * VE)], a = dot(dm, drag.u);
+      const R = drag.side === "hw" ? drag.R0 + a : drag.R0 - a, o = drag.o;
+      o.moving = drag.side; o.throw = Math.round(Math.abs(R) * 10) / 10;
+      o.type = R < 0 ? "normal" : (o.type === "thrust" ? "thrust" : "reverse");
+      document.getElementById("hint").textContent = `Sliding the ${drag.side === "hw" ? "hanging wall" : "footwall"}: throw ${o.throw} m, ${o.type} fault`;
+      svg.style.cursor = "grabbing"; dirty = true; renderSoon(); return;
+    }
+    if (drag.box) {
+      const [x0, y0, x1, y1] = drag.bb, c = [(x0 + x1) / 2, (y0 + y1) / 2], o = drag.o, s0 = stageOf(o);
+      let f;
+      if (drag.box === "rot") {
+        let ang = Math.atan2(p[1] - c[1], p[0] - c[0]) - Math.atan2(drag.start[1] - c[1], drag.start[0] - c[0]);
+        if (e.shiftKey) ang = Math.round(ang / (Math.PI / 12)) * (Math.PI / 12);
+        const cs = Math.cos(ang), sn = Math.sin(ang); f = q => { const v = sub(q, c); return add(c, [v[0] * cs - v[1] * sn, v[0] * sn + v[1] * cs]); };
+        document.getElementById("hint").textContent = `Rotate ${Math.round(-ang * 180 / Math.PI)} deg (Shift = 15 degree steps)`;
+      } else {
+        const hx = drag.box.includes("w") ? -1 : drag.box.includes("e") ? 1 : 0, hy = drag.box.includes("n") ? -1 : drag.box.includes("s") ? 1 : 0;
+        const ax = hx < 0 ? x1 : x0, ay = hy < 0 ? y1 : y0;
+        let sx = hx ? (p[0] - ax) / ((hx < 0 ? x0 : x1) - ax) : 1, sy = hy ? (p[1] - ay) / ((hy < 0 ? y0 : y1) - ay) : 1;
+        if (e.shiftKey && hx && hy) { const k = Math.max(Math.abs(sx), Math.abs(sy)); sx = Math.sign(sx) * k; sy = Math.sign(sy) * k; }
+        f = q => [ax + (q[0] - ax) * sx, ay + (q[1] - ay) * sy];
+      }
+      o.pts = drag.orig.map(q => mt(inv(f(q), s0)));
+      if (o.holes) o.holes = drag.origHoles.map(r => r.map(q => mt(inv(f(q), s0))));
+      dirty = true; renderSoon(); return;
+    }
+    if (drag.all) {
+      const d0 = mt(drag.start), dx = m[0] - d0[0], dz = m[1] - d0[1];
+      drag.o.pts = drag.orig.map(q => [rnd(q[0] + dx), rnd(q[1] + dz)]);
+      if (drag.o.holes) drag.o.holes = drag.origHoles.map(r => r.map(q => [rnd(q[0] + dx), rnd(q[1] + dz)]));
+      svg.style.cursor = "move";
+    } else { const s = snap(p, drag); snapMark = s.hit ? s.p : null; drag.o.pts[drag.i] = mt(inv(s.p, stageOf(drag.o))); }
+    dirty = true; renderSoon(); return;
+  }
+  if (tool === "select" && inside && !(e.target.closest && e.target.closest(".bx,circle.h"))) { const o = selected(); svg.style.cursor = o && o.kind === "fault" && inFrame(p) && nearLine(o.pts, p, false, o)[0] > 8 ? "grab" : "default"; }
+  if (drawing) { const s = snap(p); snapMark = s.hit ? s.p : null; drawing.cursor = mt(s.p); redrawOverlay(); }
+  else if (tool !== "select" && tool !== "fill" && tool !== "crop" && inside) { const s = snap(p); snapMark = s.hit ? s.p : null; redrawOverlay(); }
+});
+let freehand = null, skipClick = false;
+const inFrame = p => p[0] > ML && p[0] < ML + W() && p[1] > MT && p[1] < MT + H();
+window.addEventListener("mouseup", e => {
+  if (freehand) {
+    const fh = freehand; freehand = null;
+    if (fh.active && drawing) {                            // freehand stroke: tidy the points and finish it
+      const P = drawing.pts.map(px); P.push(svgPt(e));
+      drawing.pts = simplifyOpen(P, 2.5).map(q => mt(q));
+      drawing.pts[drawing.pts.length - 1] = mt(snap(P[P.length - 1]).p);
+      drawing.cursor = null; skipClick = true; finishDrawing(); return;
+    }
+  }
+  if (drag && drag.crop) {
+    const [a, b] = cropBox; cropBox = null; drag = null;
+    if (Math.abs(a[0] - b[0]) > 15 && Math.abs(a[1] - b[1]) > 15) {
+      snapshot(); const x0 = XI(Math.min(a[0], b[0])), x1 = XI(Math.max(a[0], b[0])), z1 = ZI(Math.min(a[1], b[1])), z0 = ZI(Math.max(a[1], b[1]));
+      doc.frame = {x0: rnd(x0), x1: rnd(x1), z0: rnd(z0), z1: rnd(z1)}; zoom = 1; setTool("select"); toast("Section window cropped. Undo (Ctrl+Z) to go back.");
+    } else redrawOverlay();
+    return;
+  }
+  if (drag) {
+    const d0 = drag; drag = null; snapMark = null; svg.style.cursor = tool === "select" ? "default" : "crosshair";
+    if (d0.block && !d0.moved) { const t = hit(d0.start); sel = t ? t.id : null; }      // a click, not a slide: select as usual
+    if (d0.block && d0.moved) toast(`Fault ${d0.o.name || ""}: ${d0.o.throw} m ${d0.o.type}. Undo (Ctrl+Z) to go back.`);
+    if (d0.moved) dirty = true;
+    document.getElementById("hint").textContent = HINTS[tool] || "";
+    render();
+  }
+});
+svg.addEventListener("click", e => {
+  if (skipClick) { skipClick = false; return; }
+  if (tool === "fill") { fillAt(svgPt(e)); return; }
+  if (["select", "crop"].includes(tool)) return;
+  const s = snap(svgPt(e)), m = mt(s.p);
+  if (!drawing) drawing = {kind: tool, pts: []};
+  const last = drawing.pts[drawing.pts.length - 1];
+  if (drawing.kind === "body" && drawing.pts.length > 2 && Math.hypot(...sub(px(drawing.pts[0]), s.p)) < 7) { finishDrawing(); return; }  // clicked the first point: close
+  if (!last || Math.hypot(...sub(px(last), px(m))) > 3) drawing.pts.push(m);
+  redrawOverlay();
+});
+svg.addEventListener("dblclick", e => {
+  if (tool !== "select") { if (drawing) finishDrawing(); return; }
+  const o = doc.objects.find(q => q.id === sel); if (!o || o.holes?.length) return;
+  const p = svgPt(e), [d, i] = nearLine(o.pts, p, o.kind === "body", o);
+  if (d < 10) { snapshot(); o.pts.splice(i + 1, 0, mt(inv(p, stageOf(o)))); render(); }
+});
+svg.addEventListener("contextmenu", e => {
+  e.preventDefault();
+  if (drawing) { finishDrawing(); return; }
+  const h = e.target.closest && e.target.closest("circle.h"), o = doc.objects.find(q => q.id === sel);
+  if (h && o) { const min = o.kind === "body" ? 3 : 2; if (o.pts.length > min) { snapshot(); o.pts.splice(+h.dataset.i, 1); render(); } else toast(`A ${KIND[o.kind]} needs at least ${min} points.`); }
+});
+stage.addEventListener("wheel", e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  const r = svg.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+  zoom = Math.max(0.2, Math.min(20, zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); render();
+  const r2 = svg.getBoundingClientRect();
+  stage.scrollLeft += (r2.left + fx * r2.width) - e.clientX; stage.scrollTop += (r2.top + fy * r2.height) - e.clientY;
+}, {passive: false});
+
+function finishDrawing() {
+  if (!drawing) return;
+  const k = drawing.kind, pts = drawing.pts, need = k === "body" ? 3 : 2;
+  drawing = null; snapMark = null;
+  if (pts.length < need) { toast(`A ${KIND[k]} needs at least ${need} points - nothing added.`); render(); return; }
+  snapshot();
+  const nf = doc.objects.filter(o => o.kind === "fault" && !o.hidden).length;
+  const o = {id: uid(), kind: k, pts, smooth: k !== "hole", stage: nf};
+  if (k === "horizon" || k === "body") { const key = k === "body" ? "felsic_intrusive" : CYCLE[nextPat++ % CYCLE.length]; Object.assign(o, {pattern: key, color: PATTERNS[key].color, name: PATTERNS[key].name}); }
+  if (k === "line") { o.name = "Contact"; o.width = 1.3; }
+  if (k === "fault") Object.assign(o, {type: "normal", throw: 0, name: "F" + (doc.objects.filter(q => q.kind === "fault").length + 1), smooth: true});
+  if (k === "surface") { doc.objects = doc.objects.filter(q => q.kind !== "surface"); o.name = "Topography"; o.pts = ordered(pts); }
+  if (k === "hole") Object.assign(o, {name: "DH" + String(doc.objects.filter(q => q.kind === "hole").length + 1).padStart(2, "0"), intervals: []});
+  if (k === "horizon") o.pts = ordered(pts);
+  doc.objects.push(o); sel = o.id;
+  const msg = {horizon: "Layer added - pick its rock pattern on the right.", body: "Body added - pick its rock pattern on the right.",
+               fault: "Fault added - it splits the section: drag either side of it to slide that block along the fault.", line: "Line added - use Fill (G) to colour the areas it closes.",
+               surface: "Topography set - everything above it is cut away.", hole: "Drill hole added - add its logged intervals on the right."}[k];
+  setTool("select", true); toast(msg);
+}
+
+// ------------------------------------------------------------------ fill a closed area (live: re-traced when lines change)
+/* A filled area remembers the point it was filled from (seed). Its outline is traced from a black-on-white image of
+   all boundaries (layers, lines, bodies, faults, topography, frame) at the stage it was made, so when a contact moves
+   the fill follows it, like the paint bucket of a drawing program. */
+function linesImage(stageN) {
+  fit();
+  const {inner, TW, TH} = buildSvg(true, stageN), k = 2;
+  const text = `<svg xmlns="http://www.w3.org/2000/svg" width="${TW * k}" height="${TH * k}" viewBox="0 0 ${TW} ${TH}" shape-rendering="crispEdges">${inner}</svg>`;
+  return new Promise((ok, bad) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = TW * k; c.height = TH * k;
+      const g = c.getContext("2d", {willReadFrequently: true}); g.drawImage(img, 0, 0);
+      ok({data: g.getImageData(0, 0, c.width, c.height).data, Wc: c.width, Hc: c.height, k, w: W(), h: H()});
+    };
+    img.onerror = () => bad(new Error("image"));
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(text);
+  });
+}
+// trace the area around pixel point p; returns {rings (metres)} or {error}
+function traceArea(im, p) {
+  const {data, Wc, Hc, k} = im, white = i => data[i * 4] > 170 && data[i * 4 + 1] > 170 && data[i * 4 + 2] > 170;
+  let sx = Math.round(p[0] * k), sy = Math.round(p[1] * k), found = false;
+  for (let r = 0; r <= 8 && !found; r++)                   // seed on a line: look a little around it
+    for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
+      const x = sx + dx, y = sy + dy;
+      if (x >= 0 && y >= 0 && x < Wc && y < Hc && white(y * Wc + x)) { sx = x; sy = y; found = true; }
+    }
+  if (!found) return {error: "Click inside an area of the section, not on a line or outside the frame."};
+  const mask = new Uint8Array(Wc * Hc), stack = [sy * Wc + sx]; mask[sy * Wc + sx] = 1; let edge = false;
+  while (stack.length) {
+    const i = stack.pop(), x = i % Wc, y = (i - x) / Wc;
+    if (x === 0 || y === 0 || x === Wc - 1 || y === Hc - 1) edge = true;
+    if (x > 0 && !mask[i - 1] && white(i - 1)) { mask[i - 1] = 1; stack.push(i - 1); }
+    if (x < Wc - 1 && !mask[i + 1] && white(i + 1)) { mask[i + 1] = 1; stack.push(i + 1); }
+    if (y > 0 && !mask[i - Wc] && white(i - Wc)) { mask[i - Wc] = 1; stack.push(i - Wc); }
+    if (y < Hc - 1 && !mask[i + Wc] && white(i + Wc)) { mask[i + Wc] = 1; stack.push(i + Wc); }
+  }
+  if (edge) return {error: "That area is not closed - draw a Line to close it first."};
+  for (let it = 0; it < 3; it++) {                          // grow into the boundary lines so the fill reaches under them
+    const grow = [];
+    for (let i = 0; i < mask.length; i++) if (mask[i]) { const x = i % Wc; for (const j of [x > 0 ? i - 1 : -1, x < Wc - 1 ? i + 1 : -1, i - Wc, i + Wc]) if (j >= 0 && j < mask.length && !mask[j] && !white(j)) grow.push(j); }
+    for (const j of grow) mask[j] = 1;
+  }
+  const rings = traceRings(mask, Wc, Hc).map(r => simplifyRing(r, 1.3)).filter(r => r.length >= 3 && Math.abs(area(r)) > 40);
+  if (!rings.length) return {error: "Could not trace that area."};
+  rings.sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)));
+  // the frame is not a geological boundary: points on it are pushed far outside, so faults can shift the area
+  const f = doc.frame, ext = Math.max(f.x1 - f.x0, f.z1 - f.z0) * 2, tol = 2.5;
+  const toM = r => r.map(q => {
+    const x = q[0] / k, y = q[1] / k, m = mt([x, y]);
+    if (Math.abs(x - ML) < tol) m[0] = f.x0 - ext;
+    if (Math.abs(x - (ML + im.w)) < tol) m[0] = f.x1 + ext;
+    if (Math.abs(y - (MT + im.h)) < tol) m[1] = f.z0 - ext;
+    if (Math.abs(y - MT) < tol) m[1] = f.z1 + ext;
+    return m;
+  }).filter((q, i, a) => i === 0 || q[0] !== a[i - 1][0] || q[1] !== a[i - 1][1]);
+  return {rings: rings.map(toM), mask, k, Wc};
+}
+async function fillAt(p) {
+  const nf = doc.objects.filter(o => o.kind === "fault" && !o.hidden).length;
+  let im; try { im = await linesImage(nf); } catch (e) { toast("Fill failed in this browser."); return; }
+  const res = traceArea(im, p);
+  if (res.error) { toast(res.error); return; }
+  snapshot();
+  // filling an already filled area repaints it instead of stacking a second fill
+  const inMask = q => { const x = Math.round(q[0] * res.k), y = Math.round(q[1] * res.k); return res.mask[y * res.Wc + x] === 1; };
+  doc.objects = doc.objects.filter(o => !(o.fill && stageOf(o) === nf && o.seed && inMask(px(o.seed))));
+  doc.objects.push({id: uid(), kind: "body", fill: true, smooth: false, stage: nf, seed: mt(p), pts: res.rings[0], holes: res.rings.slice(1),
+                    pattern: fillPattern, color: PATTERNS[fillPattern].color, name: PATTERNS[fillPattern].name});
+  lastSig = geomSig();
+  render();
+  toast(`Filled with ${PATTERNS[fillPattern].name}. Click more areas, or press V to select.`);
+}
+let lastSig = "", refillBusy = false, refillAgain = false;
+function geomSig() {
+  return JSON.stringify([doc.frame, doc.ve, doc.objects.filter(o => !o.fill && o.kind !== "hole").map(o => [o.kind, o.pts, o.holes, o.smooth, o.hidden, o.stage, o.throw, o.type])]);
+}
+async function refillAll() {
+  if (refillBusy) { refillAgain = true; return; }
+  const fills = doc.objects.filter(o => o.fill && o.seed && !o.hidden);
+  lastSig = geomSig();
+  if (!fills.length) return;
+  refillBusy = true;
+  try {
+    const stages = [...new Set(fills.map(stageOf))], lost = [];
+    for (const st of stages) {
+      const im = await linesImage(st);
+      for (const o of fills.filter(q => stageOf(q) === st)) {
+        const res = traceArea(im, px(o.seed));
+        if (res.error) { lost.push(o.name || "fill"); continue; }
+        o.pts = res.rings[0]; o.holes = res.rings.slice(1);
+      }
+    }
+    if (lost.length) toast(`Could not re-trace: ${lost.join(", ")} (its area opened up or vanished) - kept the old shape.`, 4000);
+    dirty = true; render();
+  } finally {
+    refillBusy = false;
+    if (refillAgain) { refillAgain = false; if (geomSig() !== lastSig) refillAll(); }
+  }
+}
+// boundary of a pixel mask as closed rings of pixel-corner points (outer ring and holes)
+function traceRings(mask, Wc, Hc) {
+  const V = Wc + 1, next = new Map(), push = (a, b) => { (next.get(a) || next.set(a, []).get(a)).push(b); };
+  for (let y = 0; y < Hc; y++) for (let x = 0; x < Wc; x++) {
+    if (!mask[y * Wc + x]) continue;
+    if (y === 0 || !mask[(y - 1) * Wc + x]) push(y * V + x, y * V + x + 1);
+    if (x === Wc - 1 || !mask[y * Wc + x + 1]) push(y * V + x + 1, (y + 1) * V + x + 1);
+    if (y === Hc - 1 || !mask[(y + 1) * Wc + x]) push((y + 1) * V + x + 1, (y + 1) * V + x);
+    if (x === 0 || !mask[y * Wc + x - 1]) push((y + 1) * V + x, y * V + x);
+  }
+  const rings = [];
+  for (const [start] of next) {
+    if (!next.get(start)?.length) continue;
+    const ring = []; let v = start, guard = 0;
+    while (guard++ < 5e6) {
+      const outs = next.get(v); if (!outs || !outs.length) break;
+      const w = outs.pop(); if (!outs.length) next.delete(v);
+      ring.push([v % V, Math.floor(v / V)]); v = w; if (v === start) break;
+    }
+    if (ring.length > 2) rings.push(ring);
+  }
+  return rings;
+}
+function simplifyOpen(pts, tol) {
+  if (pts.length < 3) return pts;
+  const a = pts[0], b = pts[pts.length - 1]; let idx = 0, md = 0;
+  for (let i = 1; i < pts.length - 1; i++) { const d = Math.hypot(...sub(pts[i], closestOnSeg(pts[i], a, b))); if (d > md) { md = d; idx = i; } }
+  return md > tol ? simplifyOpen(pts.slice(0, idx + 1), tol).slice(0, -1).concat(simplifyOpen(pts.slice(idx), tol)) : [a, b];
+}
+function area(r) { let a = 0; for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
+function simplifyRing(r, tol) {                       // Douglas-Peucker on a closed ring
+  if (r.length < 8) return r;
+  let far = 0, fd = -1; for (let i = 1; i < r.length; i++) { const d = Math.hypot(...sub(r[i], r[0])); if (d > fd) { fd = d; far = i; } }
+  const dp = pts => {
+    if (pts.length < 3) return pts;
+    const a = pts[0], b = pts[pts.length - 1]; let idx = 0, md = 0;
+    for (let i = 1; i < pts.length - 1; i++) { const d = Math.hypot(...sub(pts[i], closestOnSeg(pts[i], a, b))); if (d > md) { md = d; idx = i; } }
+    return md > tol ? dp(pts.slice(0, idx + 1)).slice(0, -1).concat(dp(pts.slice(idx))) : [a, b];
+  };
+  const A = dp(r.slice(0, far + 1)), B = dp(r.slice(far).concat([r[0]]));
+  return A.slice(0, -1).concat(B.slice(0, -1));
+}
+
+// ------------------------------------------------------------------ commands
+function selected() { return doc.objects.find(q => q.id === sel); }
+function delSel() { if (!sel) { toast("Select an object first."); return; } snapshot(); doc.objects = doc.objects.filter(o => o.id !== sel); sel = null; render(); }
+function undo() { if (!hist.length) return; redoStack.push(JSON.stringify(doc)); doc = JSON.parse(hist.pop()); if (!doc.objects.some(o => o.id === sel)) sel = null; drawing = null; dirty = true; render(); }
+function redoFn() { if (!redoStack.length) return; hist.push(JSON.stringify(doc)); doc = JSON.parse(redoStack.pop()); if (!doc.objects.some(o => o.id === sel)) sel = null; dirty = true; render(); }
+function move(dir) {
+  const i = doc.objects.findIndex(o => o.id === sel), j = i + dir;
+  if (i < 0) { toast("Select an object first."); return; }
+  if (j < 0 || j >= doc.objects.length) return;
+  snapshot(); [doc.objects[i], doc.objects[j]] = [doc.objects[j], doc.objects[i]]; render();
+}
+function nudge(dx, dz) { const o = selected(); if (!o) return; snapshot(); o.pts = o.pts.map(q => [rnd(q[0] + dx), rnd(q[1] + dz)]); if (o.holes) o.holes = o.holes.map(r => r.map(q => [rnd(q[0] + dx), rnd(q[1] + dz)])); render(); }
+function duplicate() {
+  const o = selected(); if (!o) { toast("Select an object first."); return; }
+  snapshot(); const c = JSON.parse(JSON.stringify(o)); c.id = uid(); const off = 20 / S;
+  c.pts = c.pts.map(q => [rnd(q[0] + off), rnd(q[1] - off / VE)]); if (c.holes) c.holes = c.holes.map(r => r.map(q => [rnd(q[0] + off), rnd(q[1] - off / VE)]));
+  if (c.kind === "surface") { toast("There can be only one topography."); hist.pop(); return; }
+  doc.objects.splice(doc.objects.indexOf(o) + 1, 0, c); sel = c.id; render();
+}
+document.querySelectorAll("#tools button[data-tool]").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+document.getElementById("bDel").onclick = delSel;
+document.getElementById("bUp").onclick = () => move(1);
+document.getElementById("bDown").onclick = () => move(-1);
+document.getElementById("bDup").onclick = duplicate;
+function topoButton() {                   // also keeps the Edit buttons enabled only when they can act
+  const k = document.getElementById("bTopoK"); if (k) k.textContent = doc.topoFixed ? "on" : "off";
+  document.getElementById("bTopo")?.classList.toggle("on", !!doc.topoFixed);
+  const o = typeof selected === "function" ? selected() : null;
+  for (const id of ["bDup", "bUp", "bDown", "bDel"]) { const b = document.getElementById(id); if (b) b.disabled = !o; }
+  const bb = document.getElementById("bBelow"); if (bb) bb.disabled = !(o && o.kind === "horizon");
+}
+document.getElementById("bTopo").onclick = () => {
+  snapshot(); doc.topoFixed = !doc.topoFixed; dirty = true; render(); topoButton();
+  toast(doc.topoFixed ? "Original topography: the ground stays where it is today; faulted blocks are cut at today's surface."
+                      : "Topography moves with the fault blocks: a dropped block carries its ground down.");
+};
+document.getElementById("bBelow").onclick = () => {
+  const o = selected();
+  if (!o || o.kind !== "horizon") { toast("Select a layer first (click its top contact)."); return; }
+  const t = belowThickness();
+  snapshot();
+  const key = CYCLE[nextPat++ % CYCLE.length];
+  const n = {id: uid(), kind: "horizon", pts: o.pts.map(p => [p[0], rnd(p[1] - t)]), smooth: o.smooth, stage: o.stage || 0, pattern: key, color: PATTERNS[key].color, name: PATTERNS[key].name};
+  doc.objects.splice(doc.objects.indexOf(o) + 1, 0, n); sel = n.id; render(); toast(`Layer added ${t} m below - pick its rock pattern; drag or nudge it to adjust.`);
+};
+function belowThickness() { return +doc.belowT > 0 ? +doc.belowT : nice(doc.frame.z1 - doc.frame.z0, 10); }
+document.getElementById("bUndo").onclick = undo;
+document.getElementById("bRedo").onclick = redoFn;
+document.getElementById("bZin").onclick = () => { zoom = Math.min(20, zoom * 1.25); render(); };
+document.getElementById("bZout").onclick = () => { zoom = Math.max(0.2, zoom / 1.25); render(); };
+document.getElementById("bZfit").onclick = () => { zoom = 1; render(); stage.scrollTo(0, 0); };
+document.getElementById("bNew").onclick = () => { if (confirm("Start a blank section? Save first if you want to keep this one.")) { load(blankDoc()); toast("Blank section - draw the topography, then layers."); } };
+document.getElementById("bSave").onclick = save;
+function save() { download(JSON.stringify(doc, null, 1), fname("json"), "application/json"); toast("Saved " + fname("json") + " to your Downloads folder."); }
+document.getElementById("bOpen").onclick = () => document.getElementById("fOpen").click();
+document.getElementById("fOpen").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { try { const d = JSON.parse(t); if (!d.frame || !Array.isArray(d.objects)) throw new Error("not a section file"); load(d); toast("Opened " + f.name); }
+                       catch (err) { toast("Could not open " + f.name + ": " + err.message, 4000); } });
+  e.target.value = "";
+};
+function exportSvgText() {
+  fit(); const {inner, TW, TH} = buildSvg(false);
+  // xlink:href as well as href, so older SVG readers (Illustrator, Inkscape 0.x) resolve the clones
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${TW}" height="${TH}" viewBox="0 0 ${TW} ${TH}">` +
+         inner.replace(/<use href="(#[^"]+)"/g, '<use href="$1" xlink:href="$1"') + `</svg>`;
+}
+document.getElementById("bSvg").onclick = () => { download(exportSvgText(), fname("svg"), "image/svg+xml"); toast("Exported " + fname("svg")); };
+document.getElementById("bPng").onclick = () => {
+  const t = exportSvgText(), img = new Image(), k = 3;
+  img.onload = () => { const c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k;
+    const g = c.getContext("2d"); g.scale(k, k); g.drawImage(img, 0, 0); c.toBlob(b => { download(b, fname("png"), "image/png"); toast("Exported " + fname("png")); }); };
+  img.onerror = () => toast("PNG export failed in this browser - use Export SVG.");
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(t);
+};
+// File / Export menus: open on click, close on any click elsewhere or Esc
+document.querySelectorAll(".menu > button").forEach(b => b.onclick = e => {
+  e.stopPropagation(); const m = b.parentElement, was = m.classList.contains("open");
+  document.querySelectorAll(".menu.open").forEach(x => x.classList.remove("open")); if (!was) m.classList.add("open");
+});
+document.addEventListener("click", () => document.querySelectorAll(".menu.open").forEach(x => x.classList.remove("open")));
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".menu.open").forEach(x => x.classList.remove("open")); });
+// ------------------------------------------------------------------ connect: 3D viewer
+// 3D viewers that take sections (protocol: docs/viewer-protocol.md). The page gets a list from
+// `exploregeo editor --viewers file.json` (or ~/.exploregeo/viewers.json); more can be added in
+// Export > 3D viewers..., kept in this browser.
+const VIEWERS_BUILTIN = /*__VIEWERS__*/[];
+function viewersList() {
+  let own = []; try { own = JSON.parse(localStorage.getItem("exploregeo-viewers") || "[]"); } catch (e) {}
+  const seen = new Set(); return [...VIEWERS_BUILTIN, ...own].filter(v => v && v.url && !seen.has(v.url) && seen.add(v.url));
+}
+function manageViewers() {                          // add / remove the viewers kept in this browser
+  const d = document.createElement("div"); d.id = "vman";
+  d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:70";
+  const draw = () => {
+    let own = []; try { own = JSON.parse(localStorage.getItem("exploregeo-viewers") || "[]"); } catch (e) {}
+    const row = (v, i, fixed) => `<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="flex:1"><b>${esc(v.name)}</b><br><span class="note">${esc(v.url)}${fixed ? " - from the page set-up" : ""}</span></span>` +
+      (fixed ? "" : `<button data-del="${i}" style="padding:2px 9px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--ink);cursor:pointer">Remove</button>`) + `</div>`;
+    d.innerHTML = `<div style="background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px 20px;width:min(460px,92vw);box-shadow:var(--shadow)">
+      <b style="font-size:14px">3D viewers</b><div class="note" style="margin:4px 0 10px">A viewer that takes sections answers <code>GET /api/sections</code> and <code>POST /api/section</code> at its address.</div>` +
+      (VIEWERS_BUILTIN.map((v, i) => row(v, i, true)).join("") + own.map((v, i) => row(v, i, false)).join("") || `<div class="note">None yet.</div>`) +
+      `<div style="display:flex;gap:6px;margin-top:12px"><input id="vName" placeholder="Name" style="flex:1;height:30px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink)">
+       <input id="vUrl" placeholder="http://127.0.0.1:8542" style="flex:1.4;height:30px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--ink)">
+       <button id="vAdd" style="padding:4px 12px;border:1px solid var(--accent);border-radius:6px;background:var(--accentbg);color:var(--ink);cursor:pointer">Add</button></div>
+      <div style="text-align:right;margin-top:12px"><button id="vClose" style="padding:6px 12px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--ink);cursor:pointer">Close</button></div></div>`;
+    d.querySelector("#vClose").onclick = () => d.remove();
+    d.querySelector("#vAdd").onclick = () => { const n = d.querySelector("#vName").value.trim(), u = d.querySelector("#vUrl").value.trim().replace(/\/+$/, "");
+      if (!/^https?:\/\/\S+$/.test(u)) { toast("Give the viewer address, e.g. http://127.0.0.1:8542"); return; }
+      own.push({name: n || u, url: u}); localStorage.setItem("exploregeo-viewers", JSON.stringify(own)); draw(); };
+    d.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { own.splice(+b.dataset.del, 1); localStorage.setItem("exploregeo-viewers", JSON.stringify(own)); draw(); });
+  };
+  draw(); document.body.appendChild(d);
+}
+async function openViewers() {                      // the viewers whose local service answers now
+  const probe = async v => { const c = new AbortController(), t = setTimeout(() => c.abort(), 1500);
+    try { const r = await fetch(v.url + "/api/sections", {cache: "no-store", signal: c.signal}); return r.ok ? v : null; } catch (e) { return null; } finally { clearTimeout(t); } };
+  return (await Promise.all(viewersList().map(probe))).filter(Boolean);
+}
+function pickViewer(list) {                         // small chooser when more than one viewer is open
+  return new Promise(ok => {
+    const d = document.createElement("div"); d.id = "vpick";
+    d.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:70";
+    d.innerHTML = `<div style="background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:320px;box-shadow:var(--shadow)">
+      <b style="font-size:14px">Send to which 3D viewer?</b><div class="note" style="margin:4px 0 10px">These viewers are open now.</div>` +
+      list.map((v, i) => `<button data-i="${i}" style="display:block;width:100%;text-align:left;margin:4px 0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--ink);font:inherit;cursor:pointer">${esc(v.name)}</button>`).join("") +
+      `<div style="text-align:right;margin-top:10px"><button data-i="-1" style="padding:6px 12px;border:1px solid var(--line);border-radius:7px;background:none;color:var(--ink);font:inherit;cursor:pointer">Cancel</button></div></div>`;
+    d.onclick = e => { const b = e.target.closest("button[data-i]"); if (!b && e.target !== d) return; const i = b ? +b.dataset.i : -1; d.remove(); ok(i >= 0 ? list[i] : null); };
+    document.body.appendChild(d);
+  });
+}
+async function sendTo3D() {
+  if (!secGeo()) { sel = null; setTool("select", true); render(); toast("Set the section position first (Start / End Easting, Northing on the right) - then send again.", 4500); return; }
+  toast("Looking for open 3D viewers ...", 1500);
+  const open = await openViewers();
+  if (!viewersList().length) { manageViewers(); toast("Add your 3D viewer first (its address), then send again.", 5000); return; }
+  if (!open.length) { toast("None of your 3D viewers is open - start the viewer, then send again (Export > 3D viewers... lists them).", 7000); return; }
+  const v = open.length === 1 ? open[0] : await pickViewer(open); if (!v) return;
+  const r2 = x => Math.round(x * 100) / 100, sh = exportShapes();
+  const body = {id: doc.id, title: doc.title || "Section", caption: secCaption(), line: doc.line, frame: doc.frame, ve: doc.ve, sent: new Date().toISOString(),
+                shapes: sh.map(q => ({layer: q.layer, name: q.name, color: q.color, closed: q.closed, pts: q.pts.map(p => p.map(r2)), p3: q.p3.map(p => p.map(r2))}))};
+  try {
+    const res = await fetch(v.url + "/api/section", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const j = await res.json(); if (!res.ok || !j.ok) throw new Error(j.error || res.status);
+    toast(`Sent to ${v.name}${j.replaced ? " (replaced the earlier copy)" : ""}: it shows within 15 s under Interpreted sections.`, 5000);
+  } catch (e) { toast(`Could not send to the ${v.name} viewer (${e.message || e}) - reopen it and try again.`, 6000); }
+}
+// ------------------------------------------------------------------ drill holes to Excel (.xlsx written here, no library)
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) { c ^= u[i]; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1)); } return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files, type) {                    // stored (uncompressed) zip: enough for a small workbook
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), d = enc.encode(f.data), crc = crc32(d);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true);
+    h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+    parts.push(h, nm, d);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true);
+    c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    cen.push(c, nm); off += 30 + nm.length + d.length;
+  }
+  const cs = cen.reduce((t, x) => t + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e], {type});
+}
+function xlsxBlob(sheets) {                         // sheets: [{name, rows: [[header...], [values...]]}]; header row bold, frozen
+  const x = v => String(v ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const col = i => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+  const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"', rn = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+  const sheet = rows => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet ${ns}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+    `<cols>${rows[0].map((h, i) => `<col min="${i + 1}" max="${i + 1}" width="${Math.max(12, String(h).length + 3)}" customWidth="1"/>`).join("")}</cols><sheetData>` +
+    rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((v, ci) => { const ref = col(ci) + (ri + 1), st = ri ? "" : ' s="1"';
+      return typeof v === "number" && isFinite(v) ? `<c r="${ref}"${st}><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st}><is><t>${x(v)}</t></is></c>`; }).join("") + `</row>`).join("") +
+    `</sheetData></worksheet>`;
+  const files = [
+    {name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
+      sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("") + `</Types>`},
+    {name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ${ns} ${rn}><sheets>` + sheets.map((sh, i) => `<sheet name="${x(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("") + `</sheets></workbook>`},
+    {name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+      sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("") +
+      `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name: "xl/styles.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet ${ns}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>` +
+      `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/></patternFill></fill></fills>` +
+      `<borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+    ...sheets.map((sh, i) => ({name: `xl/worksheets/sheet${i + 1}.xml`, data: sheet(sh.rows)}))];
+  return zipStore(files, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+}
+function holesTable() {                             // collar, azimuth, dip from the hole as drawn (collar = first point)
+  const g = secGeo(), holes = doc.objects.filter(o => o.kind === "hole" && visible(o)), r = (v, n) => Math.round(v * 10 ** n) / 10 ** n;
+  const col = [["Hole ID", "X (Easting)", "Y (Northing)", "Z (RL)", "Azimuth (deg)", "Dip (deg)", "Length (m)", "Section", "Coordinate system", "EPSG"]];
+  const ivs = [["Hole ID", "From (m)", "To (m)", "Rock", "Pattern"]];
+  for (const o of holes) {
+    const P = o.pts.map(p => g.to3D(p[0], p[1])), a = P[0], b = P[P.length - 1];
+    const dE = b[0] - a[0], dN = b[1] - a[1], dZ = b[2] - a[2], hz = Math.hypot(dE, dN);
+    let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
+    const az = hz > 1e-6 ? ((Math.atan2(dE, dN) * 180 / Math.PI) + 360) % 360 : 0, dip = Math.atan2(dZ, hz) * 180 / Math.PI;   // dip negative = down
+    col.push([o.name || "Hole", r(a[0], 2), r(a[1], 2), r(a[2], 2), r(az, 1), r(dip, 1), r(len, 1), doc.title || "", g.crs || "", doc.line.epsg || ""]);
+    for (const iv of o.intervals || []) ivs.push([o.name || "Hole", +iv.from, +iv.to, PATTERNS[iv.pattern]?.name || iv.pattern || "", iv.pattern || ""]);
+  }
+  return {col, ivs, n: holes.length};
+}
+function exportHoles() {
+  if (!secGeo()) { sel = null; setTool("select", true); render(); toast("Set the section position first (Start / End Easting, Northing on the right) - the collars need real coordinates.", 4500); return; }
+  const t = holesTable();
+  if (!t.n) { toast("No drill holes in this section - draw them with Hole (H)."); return; }
+  const sheets = [{name: "Collars", rows: t.col}]; if (t.ivs.length > 1) sheets.push({name: "Intervals", rows: t.ivs});
+  const name = fname("xlsx").replace(/\.xlsx$/, "_drillholes.xlsx");
+  download(xlsxBlob(sheets), name);
+  toast(`Exported ${name}: ${t.n} hole${t.n > 1 ? "s" : ""} (collar X Y Z, azimuth, dip, length).`, 4000);
+}
+document.getElementById("bSend").onclick = sendTo3D;
+document.getElementById("bViewers").onclick = manageViewers;
+document.getElementById("bHoles").onclick = exportHoles;
+document.getElementById("bDxf").onclick = () => export3D("dxf");
+document.getElementById("bStr").onclick = () => export3D("str");
+function fname(ext) { return (doc.title || "section").replace(/[^\w\-]+/g, "_").replace(/^_+|_+$/g, "") + "." + ext; }
+function download(data, name, type) {
+  const b = data instanceof Blob ? data : new Blob([data], {type}), a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const help = document.getElementById("help");
+document.getElementById("bHelp").onclick = () => help.style.display = "flex";
+document.getElementById("bHelpClose").onclick = () => help.style.display = "none";
+help.onclick = e => { if (e.target === help) help.style.display = "none"; };
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("bTheme").innerHTML = t === "dark" ? '<svg class="i" viewBox="0 0 24 24"><path d="M12 4V2M12 22v-2M4.9 4.9L3.5 3.5M20.5 20.5l-1.4-1.4M4 12H2M22 12h-2M4.9 19.1l-1.4 1.4M20.5 3.5l-1.4 1.4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>' : '<svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  document.getElementById("bTheme").title = t === "dark" ? "Switch to light mode" : "Switch to dark mode";
+  try { localStorage.setItem("exploregeo-theme", t); } catch (e) {}
+}
+document.getElementById("bTheme").onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+window.addEventListener("keydown", e => {
+  if (help.style.display === "flex") { if (e.key === "Escape") help.style.display = "none"; return; }
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName)) return;
+  const key = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    if (key === "z") { e.preventDefault(); e.shiftKey ? redoFn() : undo(); }
+    else if (key === "y") { e.preventDefault(); redoFn(); }
+    else if (key === "s") { e.preventDefault(); save(); }
+    else if (key === "d") { e.preventDefault(); duplicate(); }
+    return;
+  }
+  if (e.key === "Enter") { finishDrawing(); return; }
+  if (e.key === "F2" && sel) { e.preventDefault(); renameItem(sel); return; }
+  if (e.key === "Escape") { if (drawing) { drawing = null; snapMark = null; toast("Drawing cancelled."); render(); } else { sel = null; setTool("select"); } return; }
+  if (e.key === "Backspace" && drawing) { e.preventDefault(); drawing.pts.pop(); if (!drawing.pts.length) drawing = null; redrawOverlay(); return; }
+  if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); delSel(); return; }
+  if (e.key === "PageUp") { e.preventDefault(); move(1); return; }
+  if (e.key === "PageDown") { e.preventDefault(); move(-1); return; }
+  if (e.key.startsWith("Arrow") && sel) {
+    e.preventDefault(); const st = (e.shiftKey ? 10 : 1) * nice(doc.frame.x1 - doc.frame.x0, 200);
+    nudge(e.key === "ArrowLeft" ? -st : e.key === "ArrowRight" ? st : 0, e.key === "ArrowUp" ? st : e.key === "ArrowDown" ? -st : 0); return;
+  }
+  const map = {v: "select", l: "horizon", k: "line", g: "fill", b: "body", f: "fault", t: "surface", h: "hole", c: "crop"};
+  if (map[key]) setTool(map[key]);
+  if (e.key === "?") help.style.display = "flex";
+});
+window.addEventListener("resize", () => render());
+
+// ------------------------------------------------------------------ start
+(function start() {
+  let theme = null; try { theme = localStorage.getItem("exploregeo-theme"); } catch (e) {}
+  applyTheme(theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  let d = INIT_DOC ? normalize(JSON.parse(JSON.stringify(INIT_DOC))) : null, saved = null;
+  try {
+    const id = d ? d.id : localStorage.getItem("exploregeo-section:last");
+    if (id) saved = JSON.parse(localStorage.getItem("exploregeo-section:" + id));
+  } catch (e) { saved = null; }
+  const restore = saved && saved.doc && d && JSON.stringify(saved.doc) !== JSON.stringify(d);
+  if (saved && saved.doc && !d) d = saved.doc;                 // blank editor: carry on with the last section
+  load(d || blankDoc());
+  setTool("select");
+  if (restore) {                                               // offer, do not force, the edits kept in this browser
+    const bar = document.createElement("div");
+    bar.style.cssText = "position:sticky;top:0;left:0;z-index:5;margin:10px 18px 0;padding:8px 12px;border-radius:6px;background:var(--accentbg);border:1px solid var(--accent);color:var(--ink);display:flex;gap:10px;align-items:center";
+    bar.innerHTML = `<span>This browser kept your edits of this section from <b>${new Date(saved.t).toLocaleString()}</b>.</span><button id="rsYes">Continue my edits</button><button id="rsNo">Keep the original draft</button>`;
+    stage.prepend(bar);
+    bar.querySelectorAll("button").forEach(b => b.style.cssText = "padding:4px 10px;border-radius:4px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer");
+    document.getElementById("rsYes").onclick = () => {
+      const sl = saved.doc.line, il = INIT_DOC && INIT_DOC.line;      // edits saved before the draft carried the CRS: take it from the draft
+      if (il && il.crs && sl && !sl.crs && saved.doc.id === INIT_DOC.id) { sl.crs = il.crs; sl.epsg = il.epsg; }
+      load(saved.doc); bar.remove(); toast("Your edits are back."); };
+    document.getElementById("rsNo").onclick = () => bar.remove();
+  }
+})();
+</script>
+</body>
+</html>
