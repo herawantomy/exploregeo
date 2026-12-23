@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 - 2026-12-23
+
+- Phones: one finger on empty space (or on anything not selected) pans the view, a tap selects; a fault block
+  slides only when the finger starts next to the selected fault, so panning no longer drags blocks by accident.
+- Phones: buttons no longer stay highlighted after a tap.
+
 ## 0.2.1 - 2026-12-23
 
 - Section editor works on phones and tablets: touch drawing, double-tap, long-press, two-finger pinch zoom and pan,

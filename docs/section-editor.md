@@ -24,7 +24,8 @@ While drawing, a bar offers **Finish**, **Undo point** and **Cancel**.
 | double-click | double-tap |
 | right-click (delete a point, finish a line) | long-press |
 | Ctrl + wheel (zoom) | pinch with two fingers |
-| scroll | drag with two fingers |
+| scroll | drag one finger on empty space, or two fingers |
+| drag a fault block | start the drag next to the selected fault |
 
 On a narrow screen the tools sit in a bar at the bottom and the right-hand panel opens as a sheet (the panel button in the header; Fill opens it by itself and closes it when you pick a pattern). Open the page from a web address: phone browsers do not run scripts in a local HTML file.
 

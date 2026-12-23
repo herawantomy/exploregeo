@@ -131,6 +131,10 @@
   #drawBar button { height:36px; padding:0 14px; border:1px solid var(--line); border-radius:9px; background:var(--panel2); color:var(--ink); font:inherit; cursor:pointer; }
   #drawBar button.pri { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   #bProps { display:none; }
+  @media (hover: none) {
+    header button:hover:not(:disabled), #tools button:hover:not(:disabled):not(.on), #side button:hover { background:none; border-color:transparent; }
+    .seg button:hover:not(:disabled) { background:none; } #side button:hover { border-color:var(--line); background:var(--panel2); }
+  }
   @media (max-width: 820px) {
     body { grid-template-columns:1fr; grid-template-rows:48px 1fr auto; }
     header { grid-column:1; padding:0 4px; gap:2px; padding-top:env(safe-area-inset-top); }
@@ -1727,11 +1731,15 @@ svg.addEventListener("pointerdown", e => {
   if (h && o) { const c = doc.objects.find(q => q.id === h.dataset.o) || o; drag = {o: c, i: +h.dataset.i, start: p, moved: false, before: JSON.stringify(doc)}; return; }
   const bx = e.target.closest && e.target.closest(".bx");
   if (bx && o) { drag = {box: bx.dataset.h, o, bb: transformBox(o), start: p, moved: false, orig: shown(o), origHoles: (o.holes || []).map(r => shown(o, r)), before: JSON.stringify(doc)}; return; }
-  if (o && o.kind === "fault" && !o.hidden && inFrame(p) && nearLine(o.pts, p, false, o)[0] > 8) {   // slide a fault block
+  const dF = o && o.kind === "fault" && !o.hidden ? nearLine(o.pts, p, false, o)[0] : Infinity;
+  if (o && o.kind === "fault" && !o.hidden && inFrame(p) && dF > 8 && (e.pointerType !== "touch" || dF < 70)) {   // slide a fault block (touch: start near the fault)
     const fi = doc.objects.filter(q => q.kind === "fault" && !q.hidden).indexOf(o), fg = FG[fi];
     if (fg) { drag = {block: true, o, side: inPoly(p, fg.hwPoly) ? "hw" : "fw", R0: relSlip(o), u: fg.u, start: p, moved: false, before: JSON.stringify(doc)}; return; }
   }
   const t = hit(p);
+  if (e.pointerType === "touch" && (!t || t.id !== sel)) {          // touch: one finger on anything not selected pans the view
+    drag = {pan: true, c0: [e.clientX, e.clientY], s0: [stage.scrollLeft, stage.scrollTop], target: t, moved: false}; return;
+  }
   if (t && t.fill) { sel = t.id; }
   else if (t) { sel = t.id; drag = {o: t, all: true, start: p, moved: false, orig: JSON.parse(JSON.stringify(t.pts)), origHoles: JSON.parse(JSON.stringify(t.holes || [])), before: JSON.stringify(doc)}; }
   else sel = null;
@@ -1749,6 +1757,11 @@ window.addEventListener("pointermove", e => {
     if (!freehand.active && Math.hypot(...sub(p, freehand.start)) > 8) { freehand.active = true; if (!drawing) drawing = {kind: tool, pts: [mt(snap(freehand.start).p)]}; }
     if (freehand.active) { const last = px(drawing.pts[drawing.pts.length - 1]); if (Math.hypot(...sub(p, last)) > 6) drawing.pts.push(mt(p)); drawing.cursor = mt(p); redrawOverlay(); }
     return;
+  }
+  if (drag && drag.pan) {
+    const dx = e.clientX - drag.c0[0], dy = e.clientY - drag.c0[1];
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true; stage.scrollLeft = drag.s0[0] - dx; stage.scrollTop = drag.s0[1] - dy; return;
   }
   if (drag) {
     if (!drag.moved && Math.hypot(...sub(p, drag.start)) < 3) return;
@@ -1804,6 +1817,9 @@ const pointerUp = e => {
       drawing.pts[drawing.pts.length - 1] = mt(snap(P[P.length - 1]).p);
       drawing.cursor = null; skipClick = true; finishDrawing(); return;
     }
+  }
+  if (drag && drag.pan) {                                           // a tap (no pan): select what was under the finger
+    const d0 = drag; drag = null; if (!d0.moved) { sel = d0.target ? d0.target.id : null; render(); } return;
   }
   if (drag && drag.crop) {
     const [a, b] = cropBox; cropBox = null; drag = null;
