@@ -12,4 +12,4 @@ Exploregeo is a standalone app and also an extension of :mod:`geotoolkit` (share
 figure style).
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"

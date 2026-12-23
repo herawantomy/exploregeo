@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 - 2026-12-23
+
+- Section editor works on phones and tablets: touch drawing, double-tap, long-press, two-finger pinch zoom and pan,
+  bottom tool bar and a properties sheet on narrow screens, and a Finish / Undo point / Cancel bar while drawing.
+
 ## 0.2.0 - 2026-12-23
 
 First public release.

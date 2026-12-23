@@ -14,6 +14,19 @@ in any modern browser; your work is kept in that browser and can be saved as `.j
 | Selected object | Below (copy a layer lower), Copy (Ctrl+D), Up / Down (draw order), Delete |
 
 Press-and-drag draws freehand; double-click or Enter finishes; points snap to other lines (Alt = no snap).
+While drawing, a bar offers **Finish**, **Undo point** and **Cancel**.
+
+## Phones and tablets
+
+| Mouse | Touch |
+|---|---|
+| click | tap |
+| double-click | double-tap |
+| right-click (delete a point, finish a line) | long-press |
+| Ctrl + wheel (zoom) | pinch with two fingers |
+| scroll | drag with two fingers |
+
+On a narrow screen the tools sit in a bar at the bottom and the right-hand panel opens as a sheet (the panel button in the header; Fill opens it by itself and closes it when you pick a pattern). Open the page from a web address: phone browsers do not run scripts in a local HTML file.
 
 ## Faults
 

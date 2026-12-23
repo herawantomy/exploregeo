@@ -41,7 +41,11 @@ units projected down at their apparent dip, cover, and the faults that cross the
 * exports: **SVG**, **PNG**, **3D DXF** and **Surpac STR** in real Easting / Northing / RL, **drill holes to Excel**
   (hole ID, collar X Y Z, azimuth, dip, length, logged intervals), and **Send to 3D viewer** (see
   [viewer protocol](docs/viewer-protocol.md));
-* light and dark theme; your work is kept in the browser and saved as `.json`.
+* light and dark theme; your work is kept in the browser and saved as `.json`;
+* **works on phones and tablets** (iPhone / iPad Safari, Android Chrome): tap to draw, double-tap to finish,
+  long-press a point to delete it, two fingers to zoom and pan; the tools move to a bar at the bottom and the
+  properties open as a sheet. On a phone, open the page from a web address (any web server, or GitHub Pages) -
+  phones do not run scripts in a local HTML file.
 
 ## Install
 
