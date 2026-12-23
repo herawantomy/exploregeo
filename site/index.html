@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Exploregeo - automatic geological maps and cross-sections for mineral exploration, with an offline section editor.">
+<meta name="theme-color" content="#12161b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Exploregeo">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Exploregeo - geological maps and cross-sections</title>
+<style>
+  :root { --bg:#eef1f4; --panel:#fff; --panel2:#f5f6f8; --line:#dde1e6; --ink:#1b2129; --muted:#6b7480; --accent:#1d6fb8; --accentbg:#e3effa;
+          --head:#ffffff; --shadow:0 8px 28px rgba(16,24,40,.12); color-scheme:light; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1216; --panel:#171b21; --panel2:#1e242b; --line:#2a313a; --ink:#e3e7ec; --muted:#97a1ad; --accent:#5aa9ea; --accentbg:#1b3349;
+            --head:#12161b; --shadow:0 10px 32px rgba(0,0,0,.5); color-scheme:dark; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:var(--accent); }
+  header { background:var(--head); border-bottom:1px solid var(--line); padding:calc(14px + env(safe-area-inset-top)) 20px 14px; }
+  .top { max-width:1280px; margin:0 auto; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .logo { width:44px; height:44px; border-radius:11px; background:linear-gradient(135deg,#2f86d4,#1d5fa0); display:grid; place-items:center; flex:none; }
+  .logo svg { width:28px; height:28px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; }
+  .kicker { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:2px 0 0; font-size:26px; line-height:1.15; } h1 em { color:var(--accent); }
+  .ver { font-size:12px; font-weight:600; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:1px 6px; vertical-align:middle; margin-left:6px; }
+  .by { color:var(--muted); font-size:12.5px; margin-top:3px; }
+  .sp { flex:1; }
+  .btn { display:inline-flex; align-items:center; gap:7px; height:38px; padding:0 14px; border:1px solid var(--line); border-radius:9px; background:var(--panel);
+         color:var(--ink); text-decoration:none; font-weight:600; font-size:13.5px; white-space:nowrap; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.pri { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  nav { max-width:1280px; margin:14px auto 0; display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; }
+  nav button { flex:none; height:38px; padding:0 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel2); color:var(--ink);
+               font:inherit; font-size:13.5px; cursor:pointer; white-space:nowrap; }
+  nav button span { color:var(--muted); font-size:11px; margin-right:6px; font-variant-numeric:tabular-nums; }
+  nav button.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  nav button.on span { color:#cfe4f7; }
+  main { max-width:1280px; margin:16px auto; padding:0 20px calc(24px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:16px; }
+  .stage { background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; min-height:72vh; }
+  .stage .bar { display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:1px solid var(--line); font-size:13px; color:var(--muted); }
+  .stage iframe { flex:1; width:100%; border:0; min-height:68vh; background:var(--bg); }
+  .stage.pic { min-height:0; align-self:start; }
+  .stage img { width:100%; height:auto; display:block; background:#fff; }
+  aside { background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:18px 20px; align-self:start; }
+  aside .num { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  aside h2 { margin:4px 0 10px; font-size:21px; line-height:1.25; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tags span { font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:999px; background:var(--accentbg); color:var(--accent); }
+  aside p { margin:0 0 10px; }
+  aside ul { margin:0 0 10px; padding-left:18px; } aside li { margin:3px 0; }
+  .note { border-left:3px solid var(--accent); background:var(--panel2); padding:9px 12px; border-radius:0 8px 8px 0; font-size:13.5px; margin:12px 0; }
+  table.keys { width:100%; border-collapse:collapse; font-size:13px; margin:6px 0 10px; }
+  table.keys td { padding:5px 4px; border-bottom:1px solid var(--line); vertical-align:top; } table.keys td:first-child { color:var(--muted); width:44%; }
+  .stage, aside { min-width:0; }
+  pre { white-space:pre-wrap; word-break:break-all; background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:10px 12px; overflow-x:auto; font-size:12.5px; }
+  footer { max-width:1280px; margin:0 auto; padding:0 20px 28px; color:var(--muted); font-size:12.5px; }
+  .panel { display:none; } .panel.on { display:contents; }
+  @media (max-width: 900px) {
+    main { grid-template-columns:1fr; padding:0 10px 20px; }
+    header { padding-left:12px; padding-right:12px; }
+    h1 { font-size:21px; } .by { display:none; }
+    .stage, .stage iframe { min-height:62vh; }
+    .hide-s { display:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 8c3-2 6 2 9 0s6-2 9 0M3 13c3-2 6 2 9 0s6-2 9 0M3 18c3-2 6 2 9 0s6-2 9 0"/></svg></div>
+    <div>
+      <div class="kicker">Geological mapping · cross-sections</div>
+      <h1>From outcrop to <em>section</em><span class="ver">__VERSION__</span></h1>
+      <div class="by">Exploregeo - open source (MIT) · maintained by Tomy Herawan · runs offline in the browser</div>
+    </div>
+    <span class="sp"></span>
+    <a class="btn pri" href="editor.html"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></svg>Open the editor</a>
+    <a class="btn hide-s" href="https://github.com/herawantomy/exploregeo"><svg viewBox="0 0 24 24"><path d="M9 19c-4 1.5-4-2-6-2.5m12 5v-3.5a3 3 0 0 0-.9-2.3c3-.3 6.1-1.5 6.1-6.6a5.2 5.2 0 0 0-1.4-3.6 4.8 4.8 0 0 0-.1-3.6s-1.1-.3-3.7 1.4a12.6 12.6 0 0 0-6.6 0C6.8.6 5.7.9 5.7.9a4.8 4.8 0 0 0-.1 3.6A5.2 5.2 0 0 0 4.2 8c0 5.1 3.1 6.3 6.1 6.6a3 3 0 0 0-.9 2.3V21"/></svg>GitHub</a>
+  </div>
+  <nav id="tabs">
+    <button data-t="map" class="on"><span>01</span>The map</button>
+    <button data-t="demo"><span>02</span>Demo section</button>
+    <button data-t="editor"><span>03</span>Blank editor</button>
+    <button data-t="faults"><span>04</span>Faults &amp; blocks</button>
+    <button data-t="export"><span>05</span>Export to 3D</button>
+    <button data-t="phone"><span>06</span>On your phone</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 01 map -->
+  <div class="panel on" data-p="map">
+    <section class="stage pic"><div class="bar">Made-up demo area · 4 x 4 km · 360 rock samples · one fault</div>
+      <img src="demo_map.png" alt="Automatic lithology map of the made-up demo area"></section>
+    <aside><div class="num">01 · Automatic lithology map</div><h2>A first geological map from rock samples</h2>
+      <div class="tags"><span>Rule of V's</span><span>Intrusion rule</span><span>Fault offsets</span><span>Cover</span></div>
+      <p>Exploregeo reads rock samples from your database (read-only), a DEM and the interpreted structures, and drafts a lithology map:</p>
+      <ul><li><b>Layered rocks</b> are dipping planes cut by the topography - contacts bend across valleys and ridges by the rule of V's.</li>
+        <li><b>Intrusions</b> are bodies of their own shape: plugs, dykes and sills.</li>
+        <li><b>Faults</b> split the area into blocks; their offsets are solved from the samples.</li>
+        <li><b>Cover</b> (alluvium) follows the DEM drainage.</li></ul>
+      <div class="note">Everything on this site is invented: the demo area, its samples and its fault. Faded colours mean lower confidence.</div>
+      <pre>pip install "exploregeo[geo] @ git+https://github.com/herawantomy/exploregeo"
+exploregeo demo --open</pre></aside>
+  </div>
+  <!-- 02 demo section -->
+  <div class="panel" data-p="demo">
+    <section class="stage"><div class="bar">Drafted from the map along an east-west line · <a href="demo.html">open full screen</a></div>
+      <iframe data-src="demo.html" title="Demo section in the editor" loading="lazy"></iframe></section>
+    <aside><div class="num">02 · Drafted cross-section</div><h2>The map, sampled along a line</h2>
+      <div class="tags"><span>Apparent dip</span><span>Topography from DEM</span><span>Faults crossing the line</span></div>
+      <p>The section is drafted from the map and the DEM: the ground profile, each unit pushed down at its apparent dip, the cover on top, and the fault where it crosses the line.</p>
+      <p>It opens straight in the editor - try it here: select the fault <b>F1</b>, give it a throw, or drag one side of it.</p>
+      <div class="note">Your changes stay in your browser (nothing is uploaded). <b>File &rsaquo; Save</b> keeps a .json you can open again.</div></aside>
+  </div>
+  <!-- 03 blank editor -->
+  <div class="panel" data-p="editor">
+    <section class="stage"><div class="bar">Draw a section by hand · <a href="editor.html">open full screen</a></div>
+      <iframe data-src="editor.html" title="Blank section editor" loading="lazy"></iframe></section>
+    <aside><div class="num">03 · Section editor</div><h2>Draw and finish the interpretation</h2>
+      <div class="tags"><span>Offline</span><span>202 rock patterns</span><span>Light &amp; dark</span></div>
+      <table class="keys">
+        <tr><td>Topography (T)</td><td>the ground; rock above it is cut away</td></tr>
+        <tr><td>Layer (L)</td><td>top contact of a rock, fills down to the next</td></tr>
+        <tr><td>Body (B)</td><td>lens, dyke, plug, ore body</td></tr>
+        <tr><td>Line (K) + Fill (G)</td><td>split an area, then fill it like a paint bucket</td></tr>
+        <tr><td>Fault (F)</td><td>cuts everything older; drag a side to slide</td></tr>
+        <tr><td>Hole (H)</td><td>drill hole with logged intervals</td></tr>
+      </table>
+      <p>Patterns come in groups - QAPF intrusives, porphyries, volcanics, carbonates, skarn, veins, breccias and fault rocks, ultramafics, cover - with a search box.</p></aside>
+  </div>
+  <!-- 04 faults -->
+  <div class="panel" data-p="faults">
+    <section class="stage"><div class="bar">Select F1, then drag either side of it</div>
+      <iframe data-src="demo.html" title="Fault blocks in the editor" loading="lazy"></iframe></section>
+    <aside><div class="num">04 · Fault engine</div><h2>Faults cut, blocks move</h2>
+      <div class="tags"><span>Slide on the fault</span><span>Rigid</span><span>Rotate on a curve</span></div>
+      <p>A fault cuts everything drawn before it. Set its type and throw, or drag a block. Three motions:</p>
+      <ul><li><b>Stay on the fault</b> - on a curved fault every column keeps its base on the fault: no gap, no rotation.</li>
+        <li><b>Rigid slide</b> - the block moves as one piece; a curved fault opens a gap, filled with dragged rock.</li>
+        <li><b>Rotate on the curve</b> - a listric block turns as it slides.</li></ul>
+      <p>The ground moves with the block (a fault scarp), or press <b>Orig. topo</b> to keep today's surface.</p>
+      <div class="note">Shapes are cut and moved in the page itself, so dragging stays smooth with many faults.</div></aside>
+  </div>
+  <!-- 05 export -->
+  <div class="panel" data-p="export">
+    <section class="stage"><div class="bar">Export menu of the editor</div>
+      <iframe data-src="demo.html" title="Export from the editor" loading="lazy"></iframe></section>
+    <aside><div class="num">05 · Real coordinates</div><h2>Take the section into 3D</h2>
+      <div class="tags"><span>DXF</span><span>Surpac STR</span><span>Excel</span><span>3D viewer</span></div>
+      <p>The section knows where it lies: start and end, azimuth, dip of the section plane and the coordinate system. From <b>Export</b>:</p>
+      <table class="keys">
+        <tr><td>DXF (3D)</td><td>polylines in Easting, Northing, RL - one layer per unit, fault and contact</td></tr>
+        <tr><td>STR</td><td>Surpac string file (Y = Northing, X = Easting, Z = RL)</td></tr>
+        <tr><td>Drill holes (Excel)</td><td>hole ID, collar X Y Z, azimuth, dip, length, intervals</td></tr>
+        <tr><td>Send to 3D viewer</td><td>any viewer that speaks the small <a href="https://github.com/herawantomy/exploregeo/blob/main/docs/viewer-protocol.md">viewer protocol</a></td></tr>
+        <tr><td>SVG, PNG</td><td>the drawing for reports</td></tr>
+      </table></aside>
+  </div>
+  <!-- 06 phone -->
+  <div class="panel" data-p="phone">
+    <section class="stage"><div class="bar">The same editor on a phone or tablet</div>
+      <iframe data-src="demo.html" title="Editor on a phone" loading="lazy"></iframe></section>
+    <aside><div class="num">06 · iPhone, iPad, Android</div><h2>Use it on your phone</h2>
+      <p>Open <b>herawantomy.github.io/exploregeo</b> in Safari, then <b>Share &rsaquo; Add to Home Screen</b>: it opens full screen like an app.</p>
+      <table class="keys">
+        <tr><td>tap</td><td>click</td></tr>
+        <tr><td>double-tap</td><td>finish a line; add a point to a selected line</td></tr>
+        <tr><td>long-press</td><td>delete a point</td></tr>
+        <tr><td>two fingers</td><td>pinch to zoom, drag to pan</td></tr>
+      </table>
+      <p>On a narrow screen the tools sit in a bar at the bottom and the properties open as a sheet. While drawing, a bar offers <b>Finish</b>, <b>Undo point</b> and <b>Cancel</b>.</p></aside>
+  </div>
+</main>
+<footer>Exploregeo __VERSION__ · MIT licence · <a href="https://github.com/herawantomy/exploregeo">source on GitHub</a> ·
+  results are drafts that support - never replace - the geologist's interpretation.</footer>
+<script>
+  const show = t => {
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+    document.querySelectorAll(".panel").forEach(p => {
+      const on = p.dataset.p === t; p.classList.toggle("on", on);
+      const f = p.querySelector("iframe[data-src]"); if (on && f && !f.src) f.src = f.dataset.src;
+    });
+    history.replaceState(null, "", "#" + t);
+  };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => show(b.dataset.t));
+  const start = location.hash.slice(1); if (start && document.querySelector(`.panel[data-p="${start}"]`)) show(start);
+</script>
+</body>
+</html>

@@ -52,7 +52,9 @@ def _cmd_map(a: argparse.Namespace) -> int:
 
     s = RunSettings(project=a.project, dem=a.dem, structure_files=a.structures or [], cell=a.cell,
                     rock=not a.no_rock, trench=not a.no_trench, formats=tuple(a.formats))
-    with _connect(a.db) as con:
+    from contextlib import closing
+
+    with closing(_connect(a.db)) as con:
         summary = run(con, a.layout, a.codes, s, a.out)
     print(json.dumps({k: summary[k] for k in ("samples_used", "by_unit", "unclassified_codes", "outputs")},
                      indent=2, default=str))

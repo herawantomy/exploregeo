@@ -7,6 +7,9 @@
 
 **Automatic geological maps and cross-sections for mineral exploration.**
 
+**Try it in your browser, desktop or phone: <https://herawantomy.github.io/exploregeo/>** - the demo map, the
+drafted demo section and a blank editor, no installation.
+
 Exploregeo turns surface rock samples, a DEM and interpreted structures into a **draft lithology map**, drafts a
 **cross-section** from that map, and opens it in an **offline section editor** in your browser, where you finish
 the interpretation by hand and export it in real coordinates (DXF, Surpac STR) for 3D software.
@@ -44,8 +47,8 @@ units projected down at their apparent dip, cover, and the faults that cross the
 * light and dark theme; your work is kept in the browser and saved as `.json`;
 * **works on phones and tablets** (iPhone / iPad Safari, Android Chrome): tap to draw, double-tap to finish,
   long-press a point to delete it, two fingers to zoom and pan; the tools move to a bar at the bottom and the
-  properties open as a sheet. On a phone, open the page from a web address (any web server, or GitHub Pages) -
-  phones do not run scripts in a local HTML file.
+  properties open as a sheet. On a phone, use the [online editor](https://herawantomy.github.io/exploregeo/editor.html)
+  (Safari: Share > Add to Home Screen) - phones do not run scripts in a local HTML file.
 
 ## Install
 

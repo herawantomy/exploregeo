@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import numpy as np
@@ -115,7 +116,7 @@ def make_demo(folder: str | Path, seed: int = 7) -> dict[str, Path]:
                         float(x[k]), float(y[k])))
     if paths["db"].exists():
         paths["db"].unlink()
-    with sqlite3.connect(paths["db"]) as con:
+    with closing(sqlite3.connect(paths["db"])) as con, con:
         con.execute("CREATE TABLE rock_samples (project TEXT, site_id TEXT, x REAL, y REAL, grid TEXT, code TEXT, "
                     "description TEXT, site_type TEXT)")
         con.execute("CREATE TABLE orientations (project TEXT, type TEXT, dip REAL, dip_direction REAL, x REAL, y REAL)")
@@ -144,7 +145,7 @@ def run_demo(folder: str | Path) -> dict:
     p = make_demo(out / "input")
     s = RunSettings(project=PROJECT, dem=str(p["dem"]), structure_files=[str(p["structures"])], cell=CELL,
                     formats=("png", "gis"))
-    with sqlite3.connect(p["db"]) as con:
+    with closing(sqlite3.connect(p["db"])) as con:
         summary = run(con, p["layout"], None, s, out / "map")
     units = Path(summary["outputs"]["tif_units"])
     yy = Y0 + SIZE / 2

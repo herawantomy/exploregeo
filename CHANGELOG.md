@@ -4,6 +4,9 @@
 
 - Section editor works on phones and tablets: touch drawing, double-tap, long-press, two-finger pinch zoom and pan,
   bottom tool bar and a properties sheet on narrow screens, and a Finish / Undo point / Cancel bar while drawing.
+- Website on GitHub Pages (https://herawantomy.github.io/exploregeo/): demo map, demo section and a blank
+  editor, rebuilt from the code on every push (`scripts/build_site.py`, made-up data only).
+- The demo closes its SQLite database (Windows could not delete the demo folder).
 
 ## 0.2.0 - 2026-12-23
 
