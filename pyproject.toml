@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exploregeo"
-version = "0.2.3"
+version = "0.2.4"
 description = "Automatic geological maps and cross-sections for mineral exploration: lithology maps from rock samples, a DEM and structures (rule of V's, intrusions, fault offsets, cover), drafted sections and an offline section editor with 3D DXF / Surpac export."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 - 2026-12-23
+
+- Editor: File > Reset to the original draft - back to the drafted section and the default view (Undo brings
+  your changes back).
+- Website: a Reset demo button on each demo view.
+
 ## 0.2.3 - 2026-12-23
 
 - A tap or click outside closes whatever is open: File / Export menus, the phone properties sheet, the help box;

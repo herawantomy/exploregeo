@@ -43,6 +43,8 @@
   main { max-width:1280px; margin:16px auto; padding:0 20px calc(24px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:16px; }
   .stage { background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; min-height:72vh; }
   .stage .bar { display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:1px solid var(--line); font-size:13px; color:var(--muted); }
+  .stage .bar .reset { margin-left:auto; flex:none; white-space:nowrap; height:28px; padding:0 11px; border:1px solid var(--line); border-radius:8px; background:var(--panel2); color:var(--ink); font:inherit; font-size:12.5px; cursor:pointer; }
+  .stage .bar .reset:hover { border-color:var(--accent); }
   .stage iframe { flex:1; width:100%; border:0; min-height:68vh; background:var(--bg); }
   .stage.pic { min-height:0; align-self:start; }
   .stage img { width:100%; height:auto; display:block; background:#fff; }
@@ -110,7 +112,7 @@ exploregeo demo --open</pre></aside>
   </div>
   <!-- 02 demo section -->
   <div class="panel" data-p="demo">
-    <section class="stage"><div class="bar">Drafted from the map along an east-west line · <a href="demo.html">open full screen</a></div>
+    <section class="stage"><div class="bar">Drafted from the map along an east-west line · <a href="demo.html">open full screen</a> <button class="reset">Reset demo</button></div>
       <iframe data-src="demo.html" title="Demo section in the editor" loading="lazy"></iframe></section>
     <aside><div class="num">02 · Drafted cross-section</div><h2>The map, sampled along a line</h2>
       <div class="tags"><span>Apparent dip</span><span>Topography from DEM</span><span>Faults crossing the line</span></div>
@@ -136,7 +138,7 @@ exploregeo demo --open</pre></aside>
   </div>
   <!-- 04 faults -->
   <div class="panel" data-p="faults">
-    <section class="stage"><div class="bar">Select F1, then drag either side of it</div>
+    <section class="stage"><div class="bar">Select F1, then drag either side of it <button class="reset">Reset demo</button></div>
       <iframe data-src="demo.html" title="Fault blocks in the editor" loading="lazy"></iframe></section>
     <aside><div class="num">04 · Fault engine</div><h2>Faults cut, blocks move</h2>
       <div class="tags"><span>Slide on the fault</span><span>Rigid</span><span>Rotate on a curve</span></div>
@@ -149,7 +151,7 @@ exploregeo demo --open</pre></aside>
   </div>
   <!-- 05 export -->
   <div class="panel" data-p="export">
-    <section class="stage"><div class="bar">Export menu of the editor</div>
+    <section class="stage"><div class="bar">Export menu of the editor <button class="reset">Reset demo</button></div>
       <iframe data-src="demo.html" title="Export from the editor" loading="lazy"></iframe></section>
     <aside><div class="num">05 · Real coordinates</div><h2>Take the section into 3D</h2>
       <div class="tags"><span>DXF</span><span>Surpac STR</span><span>Excel</span><span>3D viewer</span></div>
@@ -164,7 +166,7 @@ exploregeo demo --open</pre></aside>
   </div>
   <!-- 06 phone -->
   <div class="panel" data-p="phone">
-    <section class="stage"><div class="bar">The same editor on a phone or tablet</div>
+    <section class="stage"><div class="bar">The same editor on a phone or tablet <button class="reset">Reset demo</button></div>
       <iframe data-src="demo.html" title="Editor on a phone" loading="lazy"></iframe></section>
     <aside><div class="num">06 · iPhone, iPad, Android</div><h2>Use it on your phone</h2>
       <p>Open <b>herawantomy.github.io/exploregeo</b> in Safari, then <b>Share &rsaquo; Add to Home Screen</b>: it opens full screen like an app.</p>
@@ -189,6 +191,11 @@ exploregeo demo --open</pre></aside>
     history.replaceState(null, "", "#" + t);
   };
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => show(b.dataset.t));
+  // Reset demo: forget the demo-section changes kept in this browser (drawings in the blank editor stay) and reload the demo section with its default view
+  document.querySelectorAll(".reset").forEach(b => b.onclick = () => {
+    Object.keys(localStorage).filter(k => k.startsWith("exploregeo-section:sec_")).forEach(k => localStorage.removeItem(k));
+    document.querySelectorAll("iframe[data-src]").forEach(f => { if (f.src) f.src = f.dataset.src + "?r=" + Date.now(); });
+  });
   const start = location.hash.slice(1); if (start && document.querySelector(`.panel[data-p="${start}"]`)) show(start);
 </script>
 </body>

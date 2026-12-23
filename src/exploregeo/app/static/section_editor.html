@@ -171,6 +171,7 @@
     <button id="bNew" title="Start a blank section"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6"/></svg><span class="t">New section<small>Start a blank section</small></span></button>
     <button id="bOpen" title="Open a saved section (.json)"><svg class="i" viewBox="0 0 24 24"><path d="M3 7v12h18V9h-9l-2-2z"/></svg><span class="t">Open...<small>A saved section (.json)</small></span></button>
     <button id="bSave" title="Save the section as .json to open and edit later (Ctrl+S)"><svg class="i" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></svg><span class="t">Save<small>Section as .json, to edit again later</small></span><span class="kb">Ctrl+S</span></button>
+    <button id="bReset" title="Go back to the section as it was drafted, with the default view (your changes can be undone)"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg><span class="t">Reset to the original draft<small>Default view; Undo brings your changes back</small></span></button>
   </div></div>
   <div class="menu"><button><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></svg><span class="lbl">Export</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="dd">
     <div class="hd">Drawing</div>
@@ -2159,6 +2160,16 @@ document.getElementById("bRedo").onclick = redoFn;
 document.getElementById("bZin").onclick = () => { zoom = Math.min(20, zoom * 1.25); render(); };
 document.getElementById("bZout").onclick = () => { zoom = Math.max(0.2, zoom / 1.25); render(); };
 document.getElementById("bZfit").onclick = () => { zoom = 1; render(); stage.scrollTo(0, 0); };
+// back to the drafted section and the default view; the current state goes on the undo stack
+document.getElementById("bReset").onclick = () => {
+  if (!INIT_DOC) return;
+  snapshot(); const keep = doc.id;
+  try { localStorage.removeItem("exploregeo-section:" + keep); } catch (e) {}
+  load(normalize(JSON.parse(JSON.stringify(INIT_DOC))), true); updateButtons();
+  stage.scrollLeft = 0; stage.scrollTop = 0; setTool("select");
+  toast("Back to the original draft (Undo brings your changes back).");
+};
+if (!INIT_DOC) document.getElementById("bReset").style.display = "none";
 document.getElementById("bNew").onclick = () => { if (confirm("Start a blank section? Save first if you want to keep this one.")) { load(blankDoc()); toast("Blank section - draw the topography, then layers."); } };
 document.getElementById("bSave").onclick = save;
 function save() { download(JSON.stringify(doc, null, 1), fname("json"), "application/json"); toast("Saved " + fname("json") + " to your Downloads folder."); }
