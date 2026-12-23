@@ -5,7 +5,7 @@ authors:
   - family-names: Herawan
     given-names: Tomy
     website: "https://github.com/herawantomy"
-version: 0.2.2
+version: 0.2.3
 date-released: 2026-12-23
 license: MIT
 repository-code: "https://github.com/herawantomy/exploregeo"

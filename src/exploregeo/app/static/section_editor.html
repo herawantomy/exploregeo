@@ -131,6 +131,7 @@
   #drawBar button { height:36px; padding:0 14px; border:1px solid var(--line); border-radius:9px; background:var(--panel2); color:var(--ink); font:inherit; cursor:pointer; }
   #drawBar button.pri { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
   #bProps { display:none; }
+  #sideClose { display:none; }
   @media (hover: none) {
     header button:hover:not(:disabled), #tools button:hover:not(:disabled):not(.on), #side button:hover { background:none; border-color:transparent; }
     .seg button:hover:not(:disabled) { background:none; } #side button:hover { border-color:var(--line); background:var(--panel2); }
@@ -153,6 +154,8 @@
             border-top:1px solid var(--line); border-radius:14px 14px 0 0; box-shadow:0 -8px 30px rgba(0,0,0,.35);
             transform:translateY(105%); transition:transform .22s ease; padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
     #side.open { transform:none; }
+    #side #sideClose { display:block; position:sticky; top:0; margin:0 0 0 auto; z-index:2; height:32px; padding:0 14px; border-radius:16px;
+                       background:var(--panel2); border:1px solid var(--line); color:var(--ink); font:inherit; font-weight:600; }
     #side:before { content:""; display:block; width:40px; height:4px; border-radius:2px; background:var(--line2); margin:6px auto 2px; }
     #drawBar { bottom:calc(70px + env(safe-area-inset-bottom)); }
     #toast { bottom:calc(76px + env(safe-area-inset-bottom)); max-width:92vw; }
@@ -225,6 +228,7 @@
 <div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
 
 <div id="side">
+  <button id="sideClose" title="Close (or tap outside)">Close</button>
   <div id="props"></div>
   <h2>Objects <span style="text-transform:none;letter-spacing:0">(top of list = drawn last)</span></h2>
   <ul id="layers"></ul>
@@ -2185,6 +2189,19 @@ document.querySelectorAll(".menu > button").forEach(b => b.onclick = e => {
   document.querySelectorAll(".menu.open").forEach(x => x.classList.remove("open")); if (!was) m.classList.add("open");
 });
 document.addEventListener("click", () => document.querySelectorAll(".menu.open").forEach(x => x.classList.remove("open")));
+/* A tap or click outside closes whatever is open: File / Export menus, the phone sheet, the help box. Uses
+   pointerdown in the capture phase, because iPhone Safari sends no "click" for a tap on empty space. A tap that
+   only closes something does nothing else (it does not draw, fill or select). */
+document.addEventListener("pointerdown", e => {
+  let closed = false;
+  const inside = sel => e.target.closest && e.target.closest(sel);
+  document.querySelectorAll(".menu.open").forEach(m => { if (!m.contains(e.target)) { m.classList.remove("open"); closed = true; } });
+  const side = document.getElementById("side");
+  if (side.classList.contains("open") && !inside("#side") && !inside("#bProps")) { side.classList.remove("open"); closed = true; }
+  if (help.style.display === "flex" && e.target === help) { help.style.display = "none"; closed = true; }
+  if (closed && (inside("#svg") || inside("#stage"))) { e.stopPropagation(); e.preventDefault(); skipClick = true; }
+}, true);
+document.getElementById("sideClose").onclick = () => document.getElementById("side").classList.remove("open");
 document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll(".menu.open").forEach(x => x.classList.remove("open")); });
 // ------------------------------------------------------------------ connect: 3D viewer
 // 3D viewers that take sections (protocol: docs/viewer-protocol.md). The page gets a list from

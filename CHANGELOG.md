@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 - 2026-12-23
+
+- A tap or click outside closes whatever is open: File / Export menus, the phone properties sheet, the help box;
+  that tap does nothing else (no fill, no drawing). The sheet also has a Close button.
+
 ## 0.2.2 - 2026-12-23
 
 - Phones: one finger on empty space (or on anything not selected) pans the view, a tap selects; a fault block
